@@ -57,6 +57,8 @@ Rust tidak digunakan pada tahap awal. Pemrosesan gambar/video dikerjakan oleh li
 - [PostgreSQL Database Verifier](scripts/verify-application-database.sh)
 - [Nginx Loopback Installer](scripts/install-nginx-loopback.sh)
 - [Nginx Loopback Repair](scripts/repair-nginx-loopback.sh)
+- [Laravel 13 Bootstrap](scripts/bootstrap-laravel-project.sh)
+- [Laravel Bootstrap Guide](docs/04-application/LARAVEL-BOOTSTRAP.md)
 - [Nginx Loopback Guide](docs/03-server/NGINX-LOOPBACK-ORIGIN.md)
 - [ADR-0001: Application Stack](docs/09-decisions/ADR-0001-APPLICATION-STACK.md)
 - [ADR-0002: Storage Strategy](docs/09-decisions/ADR-0002-STORAGE-STRATEGY.md)
