@@ -25,6 +25,7 @@ fi
 
 packages=(
     ca-certificates
+    openssl
     curl
     git
     unzip
