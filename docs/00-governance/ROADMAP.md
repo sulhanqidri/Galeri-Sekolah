@@ -18,6 +18,8 @@ This roadmap is an ordered plan, not a claim that any phase has been completed.
 
 - [x] Complete Debian 13 installation.
 - [x] Verify CPU, RAM, disk, network, time zone, and SSH access.
+- [x] Install Git, cURL, and CA certificates from Debian repositories.
+- [x] Clone repository and record sanitized preflight output.
 - [ ] Apply OS updates and baseline hardening.
 - [ ] Configure Nginx, PHP, Composer, and PostgreSQL.
 - [ ] Configure Cloudflare Tunnel.
