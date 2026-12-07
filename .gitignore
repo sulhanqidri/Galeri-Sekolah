@@ -1,0 +1,65 @@
+# Environment and secrets
+/.env
+/.env.*
+!/.env.example
+/auth.json
+*.pem
+*.key
+*.p12
+*.pfx
+secrets/
+private/
+
+# PHP / Composer
+/vendor/
+/.phpunit.cache/
+/.phpunit.result.cache
+.phpunit-watcher.yml
+.phpunit-watcher.yml~
+composer.phar
+
+# Node / frontend build
+/node_modules/
+/public/build/
+/public/hot
+npm-debug.log*
+yarn-debug.log*
+pnpm-debug.log*
+
+# Laravel runtime data
+/storage/*.key
+/storage/app/private/
+/storage/app/public/
+/storage/framework/cache/
+/storage/framework/sessions/
+/storage/framework/testing/
+/storage/framework/views/
+/storage/logs/*
+!/storage/logs/.gitignore
+/bootstrap/cache/*.php
+
+# Local media and backups
+/media/
+/media-uploads/
+/uploads/
+/backups/
+/backup/
+/*.sql
+/*.dump
+/*.tar
+/*.tar.gz
+/*.zip
+
+# IDE / OS
+/.idea/
+/.vscode/
+.DS_Store
+Thumbs.db
+*.swp
+*.swo
+
+# Test and temporary output
+.phpunit.result.cache
+*.log
+*.tmp
+*.temp
