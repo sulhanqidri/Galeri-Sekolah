@@ -52,6 +52,8 @@ Rust tidak digunakan pada tahap awal. Pemrosesan gambar/video dikerjakan oleh li
 - [Production Readiness Checklist](docs/03-server/PRODUCTION-READINESS-CHECKLIST.md)
 - [Read-only Server Preflight Script](scripts/server-preflight.sh)
 - [Debian 13 Runtime Installer](scripts/install-runtime-packages.sh)
+- [PostgreSQL Database Setup](scripts/create-application-database.sh)
+- [PostgreSQL Database Guide](docs/03-server/POSTGRESQL-APPLICATION-DATABASE.md)
 - [ADR-0001: Application Stack](docs/09-decisions/ADR-0001-APPLICATION-STACK.md)
 - [ADR-0002: Storage Strategy](docs/09-decisions/ADR-0002-STORAGE-STRATEGY.md)
 - [ADR-0003: Media Processing](docs/09-decisions/ADR-0003-MEDIA-PROCESSING.md)
