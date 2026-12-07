@@ -16,10 +16,15 @@ This roadmap is an ordered plan, not a claim that any phase has been completed.
 
 ## Phase 1 — Server and development foundation
 
-- [ ] Complete Debian 13 installation.
-- [ ] Verify CPU, RAM, disk, network, time zone, and SSH access.
+- [x] Complete Debian 13 installation.
+- [x] Verify CPU, RAM, disk, network, time zone, and SSH access.
+- [x] Install Git, cURL, and CA certificates from Debian repositories.
+- [x] Clone repository and record sanitized preflight output.
 - [ ] Apply OS updates and baseline hardening.
-- [ ] Configure Nginx, PHP, Composer, and PostgreSQL.
+- [x] Install PHP 8.4, required extensions, Composer, and PostgreSQL from Debian repositories.
+- [x] Create dedicated PostgreSQL application role and database.
+- [x] Verify application credentials and database connection over localhost.
+- [x] Configure and verify Nginx with loopback-only origin.
 - [ ] Configure Cloudflare Tunnel.
 - [ ] Initialize Laravel application and environment management.
 - [ ] Configure queue worker and process supervision.
