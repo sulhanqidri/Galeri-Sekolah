@@ -21,7 +21,9 @@ This roadmap is an ordered plan, not a claim that any phase has been completed.
 - [x] Install Git, cURL, and CA certificates from Debian repositories.
 - [x] Clone repository and record sanitized preflight output.
 - [ ] Apply OS updates and baseline hardening.
-- [ ] Configure Nginx, PHP, Composer, and PostgreSQL.
+- [x] Install PHP 8.4, required extensions, Composer, and PostgreSQL from Debian repositories.
+- [ ] Create dedicated PostgreSQL application role and database.
+- [ ] Configure Nginx with loopback-only origin.
 - [ ] Configure Cloudflare Tunnel.
 - [ ] Initialize Laravel application and environment management.
 - [ ] Configure queue worker and process supervision.
