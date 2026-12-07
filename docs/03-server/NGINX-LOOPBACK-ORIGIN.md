@@ -37,3 +37,22 @@ The application directory is only a placeholder until the Laravel app is deploye
 - Never configure Cloudflare Tunnel to a public/LAN interface for this single-host origin.
 - PostgreSQL must remain bound to localhost.
 - The web root must always be the Laravel `public` directory, never the project root.
+
+## Repair an existing site with duplicate `try_files`
+
+If `nginx -t` reports a duplicate `try_files` directive in `snippets/fastcgi-php.conf`, do not reinstall Nginx. The Debian PHP FastCGI snippet already includes the script existence check.
+
+Pull the corrected branch, then run:
+
+```bash
+bash scripts/repair-nginx-loopback.sh
+```
+
+The repair script:
+- Creates a timestamped backup of the current site file.
+- Removes only the redundant `try_files $uri =404;` from the PHP location when the exact expected block is present.
+- Runs `nginx -t`.
+- Starts/enables Nginx only after the config test passes.
+- Verifies the expected loopback listeners and checks for all-interface web listeners.
+
+If the site does not match the expected block exactly, the script stops without modifying it.
