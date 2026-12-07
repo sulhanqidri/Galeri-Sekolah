@@ -51,6 +51,7 @@ Rust tidak digunakan pada tahap awal. Pemrosesan gambar/video dikerjakan oleh li
 - [Server Installation Plan](docs/03-server/INSTALLATION-PLAN.md)
 - [Production Readiness Checklist](docs/03-server/PRODUCTION-READINESS-CHECKLIST.md)
 - [Read-only Server Preflight Script](scripts/server-preflight.sh)
+- [Debian 13 Runtime Installer](scripts/install-runtime-packages.sh)
 - [ADR-0001: Application Stack](docs/09-decisions/ADR-0001-APPLICATION-STACK.md)
 - [ADR-0002: Storage Strategy](docs/09-decisions/ADR-0002-STORAGE-STRATEGY.md)
 - [ADR-0003: Media Processing](docs/09-decisions/ADR-0003-MEDIA-PROCESSING.md)
