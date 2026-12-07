@@ -90,7 +90,7 @@ server {
     }
 
     location ~ \.php$ {
-        try_files $uri =404;
+        # Debian's fastcgi-php.conf already defines the PHP script try_files check.
         include snippets/fastcgi-php.conf;
         fastcgi_pass unix:/run/php/php8.4-fpm.sock;
         fastcgi_read_timeout 60s;
