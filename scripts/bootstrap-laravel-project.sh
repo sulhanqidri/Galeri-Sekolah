@@ -124,6 +124,9 @@ tar -C "$STAGE/app" \
 cp -a "$STAGE/PROJECT-README.md" "$APP_DIR/README.md"
 cp -a "$STAGE/PROJECT-GITIGNORE" "$APP_DIR/.gitignore"
 
+# This project uses PostgreSQL, not Laravel's local SQLite placeholder.
+rm -f "$APP_DIR/database/database.sqlite"
+
 if [[ ! -f "$APP_DIR/.env.example" ]]; then
     echo "ERROR: Laravel .env.example missing after scaffold copy." >&2
     exit 1
