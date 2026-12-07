@@ -47,6 +47,10 @@ for path in "$APP_DIR/docs" "$APP_DIR/scripts" "$APP_DIR/README.md" "$APP_DIR/.g
     }
 done
 
+# This is an explicitly root-managed server bootstrap. Composer plugins remain
+# subject to Composer's normal allow-list and project lockfile.
+export COMPOSER_ALLOW_SUPERUSER=1
+
 for command_name in php composer node npm python3 tar; do
     command -v "$command_name" >/dev/null 2>&1 || {
         echo "ERROR: required command not found: $command_name" >&2
