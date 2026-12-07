@@ -16,8 +16,8 @@ This roadmap is an ordered plan, not a claim that any phase has been completed.
 
 ## Phase 1 — Server and development foundation
 
-- [ ] Complete Debian 13 installation.
-- [ ] Verify CPU, RAM, disk, network, time zone, and SSH access.
+- [x] Complete Debian 13 installation.
+- [x] Verify CPU, RAM, disk, network, time zone, and SSH access.
 - [ ] Apply OS updates and baseline hardening.
 - [ ] Configure Nginx, PHP, Composer, and PostgreSQL.
 - [ ] Configure Cloudflare Tunnel.
