@@ -26,8 +26,8 @@ This roadmap is an ordered plan, not a claim that any phase has been completed.
 - [x] Verify application credentials and database connection over localhost.
 - [x] Configure and verify Nginx with loopback-only origin.
 - [ ] Configure Cloudflare Tunnel.
-- [ ] Initialize Laravel application and environment management.
-- [ ] Configure queue worker and process supervision.
+- [x] Initialize Laravel application and environment management.
+- [x] Configure queue worker and process supervision.
 
 **Exit criteria:** a clean, monitored application environment is available without public exposure of origin services.
 
