@@ -33,7 +33,7 @@ This roadmap is an ordered plan, not a claim that any phase has been completed.
 
 ## Phase 2 — Identity and catalog
 
-- [ ] Authentication.
+- [x] Authentication.
 - [ ] User profiles and role model.
 - [ ] Teacher/student account verification.
 - [ ] Events and event membership/assignment.
