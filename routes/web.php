@@ -3,6 +3,7 @@
 use App\Http\Controllers\Account\ActivationController;
 use App\Http\Controllers\Account\ProfileController;
 use App\Http\Controllers\Admin\AccountAdminController;
+use App\Http\Controllers\EventController;
 use Illuminate\Http\Request;
 use Illuminate\Support\Facades\Route;
 
@@ -53,6 +54,37 @@ Route::middleware(['auth', 'account.active'])
             AccountAdminController::class,
             'reviewIdentity',
         ])->where('user', '[0-9A-HJKMNP-TV-Z]{26}')->name('identity.review');
+    });
+
+Route::middleware(['auth', 'account.active'])
+    ->prefix('events')
+    ->name('events.')
+    ->group(function () {
+        Route::get('/', [EventController::class, 'index'])
+            ->name('index');
+
+        Route::get('/create', [EventController::class, 'create'])
+            ->name('create');
+
+        Route::post('/', [EventController::class, 'store'])
+            ->name('store');
+
+        Route::get('/{event}', [EventController::class, 'show'])
+            ->where('event', '[0-9A-HJKMNP-TV-Z]{26}')
+            ->name('show');
+
+        Route::patch('/{event}', [EventController::class, 'update'])
+            ->where('event', '[0-9A-HJKMNP-TV-Z]{26}')
+            ->name('update');
+
+        Route::post('/{event}/members', [EventController::class, 'assignMember'])
+            ->where('event', '[0-9A-HJKMNP-TV-Z]{26}')
+            ->name('members.assign');
+
+        Route::delete('/{event}/members/{user}', [EventController::class, 'revokeMember'])
+            ->where('event', '[0-9A-HJKMNP-TV-Z]{26}')
+            ->where('user', '[0-9A-HJKMNP-TV-Z]{26}')
+            ->name('members.revoke');
     });
 
 Route::middleware(['auth', 'account.active'])->group(function () {
