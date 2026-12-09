@@ -36,8 +36,6 @@ class EventMembershipService
             );
         }
 
-        $this->assertEligibleTarget($target, $membershipRole);
-
         return DB::transaction(function () use (
             $actor,
             $event,
@@ -50,6 +48,13 @@ class EventMembershipService
                 ->lockForUpdate()
                 ->firstOrFail();
 
+            $lockedTarget = User::query()
+                ->whereKey($lockedTarget->getKey())
+                ->lockForUpdate()
+                ->firstOrFail();
+
+            $this->assertEligibleTarget($lockedTarget, $membershipRole);
+
             if ($lockedEvent->status === 'archived' && ! $isAdministrator) {
                 throw new AuthorizationException(
                     'Kegiatan yang diarsipkan tidak dapat diubah oleh pengelola.'
@@ -58,7 +63,7 @@ class EventMembershipService
 
             $membership = EventMembership::query()
                 ->where('event_id', $lockedEvent->getKey())
-                ->where('user_id', $target->getKey())
+                ->where('user_id', $lockedTarget->getKey())
                 ->lockForUpdate()
                 ->first();
 
@@ -89,7 +94,7 @@ class EventMembershipService
             if ($membership === null) {
                 $membership = EventMembership::query()->create([
                     'event_id' => $lockedEvent->getKey(),
-                    'user_id' => $target->getKey(),
+                    'user_id' => $lockedTarget->getKey(),
                     'membership_role' => $membershipRole,
                     'status' => 'active',
                     'assigned_by_user_id' => $actor->getKey(),
@@ -116,7 +121,7 @@ class EventMembershipService
             DB::table('event_membership_events')->insert([
                 'event_id' => $lockedEvent->getKey(),
                 'event_membership_id' => $membership->getKey(),
-                'user_id' => $target->getKey(),
+                'user_id' => $lockedTarget->getKey(),
                 'old_role' => $oldRole,
                 'new_role' => $membershipRole,
                 'old_status' => $oldStatus,

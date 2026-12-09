@@ -8,6 +8,7 @@ use App\Services\EventMembershipService;
 use App\Services\EventService;
 use App\Support\Access\PermissionNames;
 use App\Support\Access\RoleNames;
+use Closure;
 use Illuminate\Http\RedirectResponse;
 use Illuminate\Http\Request;
 use Illuminate\Support\Facades\Gate;
@@ -60,11 +61,21 @@ class EventController extends Controller
 
     public function store(Request $request, EventService $events): RedirectResponse
     {
+        Gate::authorize('create', Event::class);
+
         $validated = $request->validate([
             'title' => ['required', 'string', 'max:180'],
             'description' => ['nullable', 'string', 'max:5000'],
             'starts_at' => ['nullable', 'date'],
-            'ends_at' => ['nullable', 'date', 'after_or_equal:starts_at'],
+            'ends_at' => ['nullable', 'date', function (string $attribute, mixed $value, Closure $fail) use ($request): void {
+                $start = $request->input('starts_at');
+                $startTimestamp = $start ? strtotime((string) $start) : false;
+                $endTimestamp = $value ? strtotime((string) $value) : false;
+
+                if ($startTimestamp !== false && $endTimestamp !== false && $endTimestamp < $startTimestamp) {
+                    $fail('Waktu selesai harus sama atau setelah waktu mulai.');
+                }
+            }],
             'visibility' => ['nullable', Rule::in(['internal', 'public'])],
             'manager_public_id' => [
                 'required',
@@ -124,11 +135,21 @@ class EventController extends Controller
         Event $event,
         EventService $events
     ): RedirectResponse {
+        Gate::authorize('update', $event);
+
         $rules = [
             'title' => ['required', 'string', 'max:180'],
             'description' => ['nullable', 'string', 'max:5000'],
             'starts_at' => ['nullable', 'date'],
-            'ends_at' => ['nullable', 'date', 'after_or_equal:starts_at'],
+            'ends_at' => ['nullable', 'date', function (string $attribute, mixed $value, Closure $fail) use ($request): void {
+                $start = $request->input('starts_at');
+                $startTimestamp = $start ? strtotime((string) $start) : false;
+                $endTimestamp = $value ? strtotime((string) $value) : false;
+
+                if ($startTimestamp !== false && $endTimestamp !== false && $endTimestamp < $startTimestamp) {
+                    $fail('Waktu selesai harus sama atau setelah waktu mulai.');
+                }
+            }],
             'status' => ['required', Rule::in(['draft', 'open', 'closed', 'archived'])],
         ];
 
@@ -150,6 +171,8 @@ class EventController extends Controller
         Event $event,
         EventMembershipService $memberships
     ): RedirectResponse {
+        Gate::authorize('manageMembers', $event);
+
         $validated = $request->validate([
             'user_public_id' => [
                 'required',
