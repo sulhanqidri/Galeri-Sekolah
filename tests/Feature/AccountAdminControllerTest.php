@@ -96,6 +96,29 @@ class AccountAdminControllerTest extends TestCase
             ->assertSee('Ajukan verifikasi guru');
     }
 
+    public function test_account_routes_use_public_ulids_instead_of_internal_numeric_ids(): void
+    {
+        $admin = $this->superAdmin();
+        $subject = $this->pendingUser('Akun dengan ID Publik');
+
+        $this->assertMatchesRegularExpression(
+            '/\\A[0-9A-HJKMNP-TV-Z]{26}\\z/',
+            $subject->public_id
+        );
+
+        $publicUrl = route('admin.accounts.show', $subject);
+
+        $this->assertStringEndsWith('/admin/accounts/'.$subject->public_id, $publicUrl);
+
+        $this->actingAs($admin)
+            ->get($publicUrl)
+            ->assertOk()
+            ->assertSee('Akun dengan ID Publik');
+
+        $this->get('/admin/accounts/'.$subject->getKey())
+            ->assertNotFound();
+    }
+
     public function test_super_admin_can_open_account_list_and_detail(): void
     {
         $admin = $this->superAdmin();

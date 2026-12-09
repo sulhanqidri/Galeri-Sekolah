@@ -36,23 +36,23 @@ Route::middleware(['auth', 'account.active'])
             ->name('store');
 
         Route::get('/{user}', [AccountAdminController::class, 'show'])
-            ->whereNumber('user')
+            ->where('user', '[0-9A-HJKMNP-TV-Z]{26}')
             ->name('show');
 
         Route::post('/{user}/activation-token', [
             AccountAdminController::class,
             'issueActivationToken',
-        ])->whereNumber('user')->name('activation-token');
+        ])->where('user', '[0-9A-HJKMNP-TV-Z]{26}')->name('activation-token');
 
         Route::post('/{user}/identity-submissions', [
             AccountAdminController::class,
             'submitIdentity',
-        ])->whereNumber('user')->name('identity.submit');
+        ])->where('user', '[0-9A-HJKMNP-TV-Z]{26}')->name('identity.submit');
 
         Route::post('/{user}/identity-decisions', [
             AccountAdminController::class,
             'reviewIdentity',
-        ])->whereNumber('user')->name('identity.review');
+        ])->where('user', '[0-9A-HJKMNP-TV-Z]{26}')->name('identity.review');
     });
 
 Route::middleware(['auth', 'account.active'])->group(function () {

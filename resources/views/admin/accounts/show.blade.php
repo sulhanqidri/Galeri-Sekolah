@@ -51,7 +51,7 @@
                         {{ \Illuminate\Support\Str::upper(\Illuminate\Support\Str::substr($user->name, 0, 1)) }}
                     </div>
                     <div class="min-w-0">
-                        <p class="text-xs font-semibold uppercase tracking-wider text-slate-400">ID akun #{{ $user->id }}</p>
+                        <p class="text-xs font-semibold uppercase tracking-wider text-slate-400">Akun sekolah</p>
                         <h2 class="mt-1 break-words text-xl font-bold text-slate-900 sm:text-2xl">{{ $user->name }}</h2>
                         <p class="mt-1 text-sm text-slate-500">{{ '@'.$user->username }}</p>
                         <p class="mt-1 text-sm text-slate-500">{{ $user->email ?: 'Tanpa email' }}</p>
