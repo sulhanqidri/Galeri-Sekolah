@@ -70,7 +70,7 @@
                 <p class="text-xs font-medium text-slate-500">Aktivasi</p>
                 <p class="mt-2 text-sm font-semibold text-slate-800">{{ $user->activated_at?->format('d M Y, H:i') ?? 'Belum aktivasi' }}</p>
             </div>
-            <div class="rounded-xl bg-slate-50 p-4">
+            <div class="min-w-0 rounded-xl bg-slate-50 p-4">
                 <p class="text-xs font-medium text-slate-500">Role saat ini</p>
                 <div class="mt-2 flex flex-wrap gap-1.5">
                     @forelse ($user->getRoleNames() as $role)
@@ -80,7 +80,7 @@
                     @endforelse
                 </div>
             </div>
-            <div class="rounded-xl bg-slate-50 p-4">
+            <div class="min-w-0 rounded-xl bg-slate-50 p-4">
                 <p class="text-xs font-medium text-slate-500">Terdaftar</p>
                 <p class="mt-2 text-sm font-semibold text-slate-800">{{ $user->created_at?->format('d M Y, H:i') ?? '—' }}</p>
             </div>
@@ -302,7 +302,7 @@
             </div>
         </section>
 
-        <section class="rounded-2xl border border-slate-200 bg-white p-5 shadow-sm sm:p-6">
+        <section class="min-w-0 rounded-2xl border border-slate-200 bg-white p-5 shadow-sm sm:p-6">
             <h2 class="text-base font-bold text-slate-900">Riwayat perubahan role</h2>
             <p class="mt-1 text-sm text-slate-500">Pemberian dan pencabutan kewenangan pengguna.</p>
             <div class="mt-5 space-y-4">
