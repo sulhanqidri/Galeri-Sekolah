@@ -49,7 +49,7 @@ class EventMembershipService
                 ->firstOrFail();
 
             $lockedTarget = User::query()
-                ->whereKey($lockedTarget->getKey())
+                ->whereKey($target->getKey())
                 ->lockForUpdate()
                 ->firstOrFail();
 
