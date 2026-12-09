@@ -57,36 +57,36 @@ Route::middleware(['auth', 'account.active'])
     });
 
 if (config('events.enabled')) {
-Route::middleware(['auth', 'account.active'])
-    ->prefix('events')
-    ->name('events.')
-    ->group(function () {
-        Route::get('/', [EventController::class, 'index'])
-            ->name('index');
+    Route::middleware(['auth', 'account.active'])
+        ->prefix('events')
+        ->name('events.')
+        ->group(function () {
+            Route::get('/', [EventController::class, 'index'])
+                ->name('index');
 
-        Route::get('/create', [EventController::class, 'create'])
-            ->name('create');
+            Route::get('/create', [EventController::class, 'create'])
+                ->name('create');
 
-        Route::post('/', [EventController::class, 'store'])
-            ->name('store');
+            Route::post('/', [EventController::class, 'store'])
+                ->name('store');
 
-        Route::get('/{event}', [EventController::class, 'show'])
-            ->where('event', '[0-9A-HJKMNP-TV-Z]{26}')
-            ->name('show');
+            Route::get('/{event}', [EventController::class, 'show'])
+                ->where('event', '[0-9A-HJKMNP-TV-Z]{26}')
+                ->name('show');
 
-        Route::patch('/{event}', [EventController::class, 'update'])
-            ->where('event', '[0-9A-HJKMNP-TV-Z]{26}')
-            ->name('update');
+            Route::patch('/{event}', [EventController::class, 'update'])
+                ->where('event', '[0-9A-HJKMNP-TV-Z]{26}')
+                ->name('update');
 
-        Route::post('/{event}/members', [EventController::class, 'assignMember'])
-            ->where('event', '[0-9A-HJKMNP-TV-Z]{26}')
-            ->name('members.assign');
+            Route::post('/{event}/members', [EventController::class, 'assignMember'])
+                ->where('event', '[0-9A-HJKMNP-TV-Z]{26}')
+                ->name('members.assign');
 
-        Route::delete('/{event}/members/{user}', [EventController::class, 'revokeMember'])
-            ->where('event', '[0-9A-HJKMNP-TV-Z]{26}')
-            ->where('user', '[0-9A-HJKMNP-TV-Z]{26}')
-            ->name('members.revoke');
-    });
+            Route::delete('/{event}/members/{user}', [EventController::class, 'revokeMember'])
+                ->where('event', '[0-9A-HJKMNP-TV-Z]{26}')
+                ->where('user', '[0-9A-HJKMNP-TV-Z]{26}')
+                ->name('members.revoke');
+        });
 }
 
 Route::middleware(['auth', 'account.active'])->group(function () {
