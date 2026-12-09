@@ -120,6 +120,32 @@ class EventManagementTest extends TestCase
         ]);
     }
 
+    public function test_assigned_teacher_cannot_revoke_another_manager(): void
+    {
+        $admin = $this->accountWithRole(RoleNames::SUPER_ADMIN);
+        $firstManager = $this->accountWithRole(RoleNames::TEACHER);
+        $secondManager = $this->accountWithRole(RoleNames::TEACHER);
+        $event = $this->createEvent($admin, $firstManager);
+
+        app(EventMembershipService::class)->assign(
+            $admin,
+            $event,
+            $secondManager,
+            'manager'
+        );
+
+        $this->actingAs($firstManager)
+            ->delete(route('events.members.revoke', [$event, $secondManager]))
+            ->assertForbidden();
+
+        $this->assertDatabaseHas('event_memberships', [
+            'event_id' => $event->id,
+            'user_id' => $secondManager->id,
+            'membership_role' => 'manager',
+            'status' => 'active',
+        ]);
+    }
+
     public function test_assigned_teacher_cannot_assign_another_manager(): void
     {
         $admin = $this->accountWithRole(RoleNames::SUPER_ADMIN);
@@ -158,7 +184,8 @@ class EventManagementTest extends TestCase
         $this->actingAs($student)
             ->get(route('events.show', $event))
             ->assertOk()
-            ->assertSee('Kegiatan Uji');
+            ->assertSee('Kegiatan Uji')
+            ->assertDontSee($teacher->name);
 
         $this->post(route('events.members.assign', $event), [
             'user_public_id' => $anotherStudent->public_id,

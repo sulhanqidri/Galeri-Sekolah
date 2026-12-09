@@ -210,6 +210,8 @@ class EventController extends Controller
         User $user,
         EventMembershipService $memberships
     ): RedirectResponse {
+        Gate::authorize('manageMembers', $event);
+
         $memberships->revoke($request->user(), $event, $user);
 
         return to_route('events.show', $event)
