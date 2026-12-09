@@ -22,6 +22,12 @@
                 </p>
             </div>
 
+            @if (session('status'))
+                <div role="status" class="mb-5 rounded-lg bg-blue-50 p-4 text-sm text-blue-800">
+                    {{ session('status') }}
+                </div>
+            @endif
+
             @if ($errors->any())
                 <div role="alert" class="mb-5 rounded-lg bg-red-50 p-4 text-sm text-red-700">
                     <ul class="list-inside list-disc space-y-1">
@@ -36,17 +42,20 @@
                 @csrf
 
                 <div>
-                    <label for="email" class="mb-2 block text-sm font-medium">
-                        Alamat email
+                    <label for="username" class="mb-2 block text-sm font-medium">
+                        Username
                     </label>
                     <input
-                        id="email"
-                        name="email"
-                        type="email"
-                        value="{{ old('email') }}"
+                        id="username"
+                        name="username"
+                        type="text"
+                        value="{{ old('username') }}"
+                        maxlength="32"
                         required
                         autofocus
                         autocomplete="username"
+                        autocapitalize="none"
+                        spellcheck="false"
                         class="w-full rounded-lg border border-slate-300 px-4 py-3 outline-none transition focus:border-blue-600 focus:ring-2 focus:ring-blue-100"
                     >
                 </div>

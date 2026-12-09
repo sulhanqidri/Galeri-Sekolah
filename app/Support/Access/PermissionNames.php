@@ -10,6 +10,8 @@ final class PermissionNames
 
     public const USERS_UPDATE = 'users.update';
 
+    public const USERS_VERIFY_SCHOOL_IDENTITY = 'users.verify_school_identity';
+
     public const ROLES_ASSIGN = 'roles.assign';
 
     public const EVENTS_CREATE = 'events.create';
@@ -40,6 +42,7 @@ final class PermissionNames
         self::USERS_VIEW,
         self::USERS_CREATE,
         self::USERS_UPDATE,
+        self::USERS_VERIFY_SCHOOL_IDENTITY,
         self::ROLES_ASSIGN,
         self::EVENTS_CREATE,
         self::EVENTS_MANAGE_ASSIGNED,

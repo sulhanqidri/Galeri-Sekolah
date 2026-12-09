@@ -103,6 +103,27 @@ class RolePermissionTest extends TestCase
         $this->assertFalse($user->can(PermissionNames::USERS_VIEW));
     }
 
+    public function test_only_super_admin_can_verify_school_identity(): void
+    {
+        $permission = PermissionNames::USERS_VERIFY_SCHOOL_IDENTITY;
+
+        $this->assertTrue(
+            Role::findByName(RoleNames::SUPER_ADMIN, 'web')
+                ->hasPermissionTo($permission)
+        );
+
+        foreach ([
+            RoleNames::TEACHER,
+            RoleNames::STUDENT,
+            RoleNames::DOCUMENTATION_EDITOR,
+        ] as $roleName) {
+            $this->assertFalse(
+                Role::findByName($roleName, 'web')
+                    ->hasPermissionTo($permission)
+            );
+        }
+    }
+
     public function test_role_permission_seeder_is_idempotent(): void
     {
         $this->seed(RolePermissionSeeder::class);

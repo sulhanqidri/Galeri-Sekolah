@@ -23,7 +23,15 @@ class AppServiceProvider extends ServiceProvider
     public function boot(): void
     {
         Gate::before(static function (?User $user, string $ability): ?bool {
-            return $user !== null && $user->hasRole(RoleNames::SUPER_ADMIN)
+            if ($user === null) {
+                return null;
+            }
+
+            if ($user->account_status !== 'active') {
+                return false;
+            }
+
+            return $user->hasRole(RoleNames::SUPER_ADMIN)
                 ? true
                 : null;
         });

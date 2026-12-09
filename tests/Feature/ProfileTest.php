@@ -6,6 +6,7 @@ use App\Models\User;
 use App\Support\Access\RoleNames;
 use Database\Seeders\RolePermissionSeeder;
 use Illuminate\Foundation\Testing\RefreshDatabase;
+use Illuminate\Support\Facades\Gate;
 use Tests\TestCase;
 
 class ProfileTest extends TestCase
@@ -27,7 +28,7 @@ class ProfileTest extends TestCase
 
     public function test_authenticated_user_can_view_own_profile(): void
     {
-        $user = User::factory()->create([
+        $user = $this->createActiveUser([
             'name' => 'Guru Testing',
             'email' => 'guru@example.test',
         ]);
@@ -44,7 +45,7 @@ class ProfileTest extends TestCase
 
     public function test_user_can_update_own_name(): void
     {
-        $user = User::factory()->create([
+        $user = $this->createActiveUser([
             'name' => 'Nama Lama',
         ]);
 
@@ -64,7 +65,7 @@ class ProfileTest extends TestCase
 
     public function test_profile_update_cannot_change_email_or_escalate_role(): void
     {
-        $user = User::factory()->create([
+        $user = $this->createActiveUser([
             'email' => 'siswa@example.test',
         ]);
 
@@ -85,9 +86,66 @@ class ProfileTest extends TestCase
         $this->assertFalse($user->hasRole(RoleNames::SUPER_ADMIN));
     }
 
+    public function test_suspended_account_is_logged_out_on_next_request(): void
+    {
+        $user = $this->createActiveUser();
+
+        $this->actingAs($user)
+            ->get(route('profile.edit'))
+            ->assertOk();
+
+        $user->forceFill(['account_status' => 'suspended'])->save();
+
+        $this->get(route('profile.edit'))
+            ->assertRedirect(route('login'));
+
+        $this->assertGuest();
+    }
+
+    public function test_disabled_account_is_logged_out_on_next_request(): void
+    {
+        $user = $this->createActiveUser();
+
+        $this->actingAs($user)
+            ->get(route('profile.edit'))
+            ->assertOk();
+
+        $user->forceFill(['account_status' => 'disabled'])->save();
+
+        $this->get(route('profile.edit'))
+            ->assertRedirect(route('login'));
+
+        $this->assertGuest();
+    }
+
+    public function test_active_super_admin_keeps_gate_bypass(): void
+    {
+        $user = $this->createActiveUser();
+        $user->assignRole(RoleNames::SUPER_ADMIN);
+
+        $this->assertTrue(
+            Gate::forUser($user)->allows('profile.update')
+        );
+    }
+
+    public function test_disabled_super_admin_cannot_bypass_gate(): void
+    {
+        $user = $this->createActiveUser();
+        $user->assignRole(RoleNames::SUPER_ADMIN);
+
+        $user->forceFill([
+            'account_status' => 'disabled',
+            'activated_at' => null,
+        ])->save();
+
+        $this->assertFalse(
+            Gate::forUser($user)->allows('profile.update')
+        );
+    }
+
     public function test_profile_name_is_required(): void
     {
-        $user = User::factory()->create();
+        $user = $this->createActiveUser();
 
         $this->actingAs($user)
             ->put(route('profile.update'), [
@@ -96,5 +154,18 @@ class ProfileTest extends TestCase
             ->assertSessionHasErrors('name');
 
         $this->assertSame($user->name, $user->fresh()->name);
+    }
+
+    private function createActiveUser(array $attributes = []): User
+    {
+        $user = User::factory()->create($attributes);
+
+        $user->forceFill([
+            'username' => 'profileuser'.$user->getKey(),
+            'account_status' => 'active',
+            'activated_at' => now(),
+        ])->save();
+
+        return $user->refresh();
     }
 }

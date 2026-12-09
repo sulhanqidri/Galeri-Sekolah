@@ -1,7 +1,7 @@
 # User Profiles and Role Model — Phase 2 Design
 
-**Status:** Proposed design; review before database migrations  
-**Branch:** `feature/phase-2-identity-catalog`  
+**Status:** Proposed design; review before database migrations
+**Branch:** `feature/phase-2-identity-catalog`
 **Scope:** Phase 2 roadmap item "User profiles and role model"
 
 ## 1. Source requirements
@@ -93,7 +93,7 @@ For the first profile iteration:
 
 ### Open identity decision
 
-The current Fortify login uses email/password and the existing users table requires a unique email. Before implementing the teacher/student verification workflow, confirm whether every student and teacher will have an individual email address suitable for login, or whether the school will issue a separate account identifier. Do not silently infer this from email verification.
+The currently deployed Fortify login still uses email/password. The approved target for teacher/student accounts is username/password: `users.username` is unique and chosen by the user during controlled account activation. Email becomes optional contact data and is not a login identifier. Do not silently infer school identity verification from email verification.
 
 ## 6. Event-level access boundary
 
@@ -139,7 +139,7 @@ Subject to confirmation before migrations:
 1. Accept the recommended Spatie v8.x RBAC library with Laravel Policies for event/resource scope.
 2. Confirm whether users may hold multiple global roles, with each assignment explicitly approved and audited.
 3. Confirm whether Documentation Editor is school-wide or assigned per event. This proposal uses school-wide editorial scope, consistent with the current Charter.
-4. Confirm the login identifier expectation for students and teachers (individual email versus school-issued account ID); this can be finalized in the next account-verification item, but must be resolved before creating real student accounts.
+4. Login decision: use a unique username chosen during controlled account activation; email is optional contact data and is not used for login.
 5. Confirm which profile attributes, if any, are genuinely needed for the MVP beyond the existing name/email fields.
 
 No migrations, production account changes, or role seeders should be run until the design decisions needed for the schema are approved.

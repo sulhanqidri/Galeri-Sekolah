@@ -22,8 +22,9 @@ The existing `users` table remains the canonical identity record.
 | Column | Purpose | Rule |
 |---|---|---|
 | `id` | Internal primary key | Database-generated |
+| `username` | Login identifier | Unique; chosen during activation; not public display data |
 | `name` | Account name | Required |
-| `email` | Login identifier | Required, unique |
+| `email` | Optional contact address | Optional; unique when present |
 | `email_verified_at` | Email ownership verification | Nullable; not school verification |
 | `password` | Authentication secret | Store password hash only |
 | `remember_token` | Session remember-me support | Nullable |
@@ -31,7 +32,7 @@ The existing `users` table remains the canonical identity record.
 
 The current login flow uses email and password. Public registration is disabled.
 
-Do not change the login identifier as part of this profile design. Whether students and teachers will use individual email addresses or school-issued identifiers must be decided before real accounts are provisioned.
+The login identifier decision is governed by ADR-0005: school accounts use a unique username chosen by the user during controlled activation. Email is optional contact data and is not used for login. This profile design must not independently redefine the authentication identifier.
 
 ## 3. No separate user_profiles table for the initial iteration
 
