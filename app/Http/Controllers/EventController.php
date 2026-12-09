@@ -95,15 +95,21 @@ class EventController extends Controller
     {
         abort_unless(Gate::allows('view', $event), 404);
 
-        $event->load([
-            'creator',
-            'memberships.user.roles',
-            'memberships.assignedBy',
-            'memberships.revokedBy',
+        $event->load('creator')->loadCount([
+            'memberships as active_members_count' => fn ($builder) => $builder
+                ->where('status', 'active'),
         ]);
 
         $canManageMembers = Gate::allows('manageMembers', $event);
         $isAdministrator = $request->user()->can(PermissionNames::EVENTS_CREATE);
+
+        if ($canManageMembers) {
+            $event->load([
+                'memberships.user.roles',
+                'memberships.assignedBy',
+                'memberships.revokedBy',
+            ]);
+        }
         $membershipCandidates = collect();
 
         if ($canManageMembers) {

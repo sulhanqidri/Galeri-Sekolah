@@ -54,7 +54,7 @@
             </div>
             <div class="min-w-0 rounded-xl bg-slate-50 p-4">
                 <p class="text-xs font-medium text-slate-500">Anggota aktif</p>
-                <p class="mt-2 text-sm font-semibold text-slate-800">{{ $event->memberships->where('status', 'active')->count() }}</p>
+                <p class="mt-2 text-sm font-semibold text-slate-800">{{ $event->active_members_count }}</p>
             </div>
         </div>
     </section>
@@ -137,13 +137,12 @@
                     <p class="mt-1 text-sm text-slate-500">Akses kegiatan diberikan per pengguna dan tidak otomatis mengikuti role global.</p>
                 </div>
                 <span class="rounded-full bg-slate-100 px-3 py-1 text-xs font-semibold text-slate-600">
-                    {{ $event->memberships->where('status', 'active')->count() }} aktif
+                    {{ $event->active_members_count }} aktif
                 </span>
             </div>
         </div>
 
-        @if ($canManageMembers)
-            <div class="border-b border-slate-100 bg-slate-50/70 p-5 sm:p-6">
+        <div class="border-b border-slate-100 bg-slate-50/70 p-5 sm:p-6">
                 <form method="POST" action="{{ route('events.members.assign', $event) }}" class="grid gap-3 sm:grid-cols-[minmax(0,1fr)_auto_auto] sm:items-end">
                     @csrf
                     <div class="min-w-0">
@@ -180,7 +179,6 @@
                     <p class="mt-3 text-xs text-slate-400">Tidak ada calon anggota aktif yang belum ditugaskan.</p>
                 @endif
             </div>
-        @endif
 
         <div class="min-w-0 overflow-x-auto">
             <table class="w-full min-w-[680px] text-left text-sm">
@@ -190,9 +188,7 @@
                         <th class="px-5 py-3">Penugasan</th>
                         <th class="px-5 py-3">Status</th>
                         <th class="px-5 py-3">Ditugaskan</th>
-                        @if ($canManageMembers)
-                            <th class="px-5 py-3 text-right">Aksi</th>
-                        @endif
+                        <th class="px-5 py-3 text-right">Aksi</th>
                     </tr>
                 </thead>
                 <tbody class="divide-y divide-slate-100">
@@ -213,8 +209,7 @@
                             <td class="whitespace-nowrap px-5 py-3 text-xs text-slate-500">
                                 {{ $membership->assigned_at?->format('d M Y, H:i') ?? '—' }}
                             </td>
-                            @if ($canManageMembers)
-                                <td class="px-5 py-3 text-right">
+                            <td class="px-5 py-3 text-right">
                                     @if ($membership->status === 'active' && ($isAdministrator || $membership->membership_role === 'contributor'))
                                         <form method="POST" action="{{ route('events.members.revoke', [$event, $membership->user]) }}">
                                             @csrf
@@ -226,12 +221,11 @@
                                     @else
                                         <span class="text-xs text-slate-300">—</span>
                                     @endif
-                                </td>
-                            @endif
+                            </td>
                         </tr>
                     @empty
                         <tr>
-                            <td colspan="{{ $canManageMembers ? 5 : 4 }}" class="px-5 py-10 text-center text-sm text-slate-400">
+                            <td colspan="5" class="px-5 py-10 text-center text-sm text-slate-400">
                                 Belum ada anggota kegiatan.
                             </td>
                         </tr>
