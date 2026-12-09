@@ -128,6 +128,7 @@
         </section>
     @endcan
 
+    @if ($canManageMembers)
     <section class="overflow-hidden rounded-2xl border border-slate-200 bg-white shadow-sm">
         <div class="border-b border-slate-100 px-5 py-5 sm:px-6">
             <div class="flex flex-wrap items-center justify-between gap-3">
@@ -239,5 +240,6 @@
             </table>
         </div>
     </section>
+    @endif
 </div>
 @endsection
