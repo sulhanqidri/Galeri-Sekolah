@@ -54,7 +54,7 @@
                     <option value="internal" @selected(old('visibility', 'internal') === 'internal')>Internal</option>
                     <option value="public" @selected(old('visibility') === 'public')>Publik</option>
                 </select>
-                <p class="mt-2 text-xs leading-5 text-slate-400">Visibilitas deskripsi kegiatan tidak otomatis membuat media di dalamnya menjadi publik.</p>
+                <p class="mt-2 text-xs leading-5 text-slate-400">Visibilitas publik hanya merupakan metadata pada tahap ini. Katalog publik belum dibuka; akses halaman kegiatan tetap memerlukan login dan penugasan aktif. Media di dalam kegiatan tidak otomatis menjadi publik.</p>
             </div>
 
             <div>

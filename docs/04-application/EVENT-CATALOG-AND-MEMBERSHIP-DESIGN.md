@@ -18,7 +18,7 @@ The `events` table stores the event catalogue:
 - `visibility`: `internal` or `public` for event information only.
 - `created_by_user_id`: account that created the event.
 
-Public event visibility does not make its media public. Media visibility and approved derivatives belong to later moderation and gallery phases.
+Public event visibility is stored as metadata in this increment; there is not yet an unauthenticated public event page. Event pages still require login and active membership. This flag does not expose media. Public event pages and approved media delivery belong to later gallery/moderation phases.
 
 ## Membership and assignment
 

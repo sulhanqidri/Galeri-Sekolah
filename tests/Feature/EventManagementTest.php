@@ -166,6 +166,21 @@ class EventManagementTest extends TestCase
         ])->assertForbidden();
     }
 
+    public function test_teacher_without_event_membership_is_denied_before_member_id_validation(): void
+    {
+        $admin = $this->accountWithRole(RoleNames::SUPER_ADMIN);
+        $manager = $this->accountWithRole(RoleNames::TEACHER);
+        $unassignedTeacher = $this->accountWithRole(RoleNames::TEACHER);
+        $event = $this->createEvent($admin, $manager);
+
+        $this->actingAs($unassignedTeacher)
+            ->post(route('events.members.assign', $event), [
+                'user_public_id' => '00000000000000000000000000',
+                'membership_role' => 'contributor',
+            ])
+            ->assertForbidden();
+    }
+
     public function test_assigned_teacher_can_update_event_but_cannot_publish_or_archive_it(): void
     {
         $admin = $this->accountWithRole(RoleNames::SUPER_ADMIN);
@@ -197,6 +212,14 @@ class EventManagementTest extends TestCase
             'status' => 'archived',
             'visibility' => 'public',
         ])->assertSessionHasErrors('visibility');
+
+        $this->patch(route('events.update', $event), [
+            'title' => 'Tidak Boleh Diarsipkan',
+            'description' => null,
+            'starts_at' => null,
+            'ends_at' => null,
+            'status' => 'archived',
+        ])->assertForbidden();
 
         $this->assertDatabaseHas('events', [
             'id' => $event->id,
