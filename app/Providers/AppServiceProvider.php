@@ -2,7 +2,9 @@
 
 namespace App\Providers;
 
+use App\Models\Event;
 use App\Models\User;
+use App\Policies\EventPolicy;
 use App\Support\Access\RoleNames;
 use Illuminate\Support\Facades\Gate;
 use Illuminate\Support\ServiceProvider;
@@ -22,6 +24,8 @@ class AppServiceProvider extends ServiceProvider
      */
     public function boot(): void
     {
+        Gate::policy(Event::class, EventPolicy::class);
+
         Gate::before(static function (?User $user, string $ability): ?bool {
             if ($user === null) {
                 return null;
