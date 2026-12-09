@@ -88,6 +88,17 @@
                     </a>
                 @endcan
 
+                @if (config('events.enabled') && (auth()->user()->can('events.create') || auth()->user()->hasAnyRole(['teacher', 'student']))
+                    <a href="{{ route('events.index') }}"
+                       class="flex items-center gap-3 rounded-xl px-3 py-3 text-sm font-medium text-slate-600 transition hover:bg-slate-50 hover:text-blue-700">
+                        <svg class="h-5 w-5 shrink-0" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8">
+                            <rect x="3" y="4" width="18" height="17" rx="2"/>
+                            <path stroke-linecap="round" d="M16 2v4M8 2v4M3 10h18"/>
+                        </svg>
+                        Kegiatan
+                    </a>
+                @endif
+
                 <a href="{{ route('profile.edit') }}"
                    class="flex items-center gap-3 rounded-xl px-3 py-3 text-sm font-medium text-slate-600 transition hover:bg-slate-50 hover:text-blue-700">
                     <svg class="h-5 w-5 shrink-0" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8">
@@ -169,6 +180,13 @@
                         Manajemen Akun
                     </a>
                 @endcan
+
+                @if (config('events.enabled') && (auth()->user()->can('events.create') || auth()->user()->hasAnyRole(['teacher', 'student'])))
+                    <a href="{{ route('events.index') }}"
+                       class="shrink-0 rounded-lg px-3 py-2 text-xs font-semibold text-slate-600 hover:bg-slate-100">
+                        Kegiatan
+                    </a>
+                @endif
 
                 <a href="{{ route('profile.edit') }}"
                    class="shrink-0 rounded-lg px-3 py-2 text-xs font-semibold text-slate-600 hover:bg-slate-100">
