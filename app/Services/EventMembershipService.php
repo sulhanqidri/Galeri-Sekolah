@@ -20,33 +20,37 @@ class EventMembershipService
         User $target,
         string $membershipRole
     ): EventMembership {
-        Gate::authorize('manageMembers', $event);
-
-        $isAdministrator = $actor->can(PermissionNames::EVENTS_CREATE);
-
-        if (! in_array($membershipRole, ['manager', 'contributor'], true)) {
-            throw ValidationException::withMessages([
-                'membership_role' => 'Jenis penugasan kegiatan tidak valid.',
-            ]);
-        }
-
-        if (! $isAdministrator && $membershipRole !== 'contributor') {
-            throw new AuthorizationException(
-                'Pengelola kegiatan hanya dapat menugaskan kontributor.'
-            );
-        }
-
         return DB::transaction(function () use (
             $actor,
             $event,
             $target,
-            $membershipRole,
-            $isAdministrator
+            $membershipRole
         ): EventMembership {
             $lockedEvent = Event::query()
                 ->whereKey($event->getKey())
                 ->lockForUpdate()
                 ->firstOrFail();
+
+            $lockedActor = User::query()
+                ->whereKey($actor->getKey())
+                ->lockForUpdate()
+                ->firstOrFail();
+
+            Gate::forUser($lockedActor)->authorize('manageMembers', $lockedEvent);
+
+            $isAdministrator = $lockedActor->can(PermissionNames::EVENTS_CREATE);
+
+            if (! in_array($membershipRole, ['manager', 'contributor'], true)) {
+                throw ValidationException::withMessages([
+                    'membership_role' => 'Jenis penugasan kegiatan tidak valid.',
+                ]);
+            }
+
+            if (! $isAdministrator && $membershipRole !== 'contributor') {
+                throw new AuthorizationException(
+                    'Pengelola kegiatan hanya dapat menugaskan kontributor.'
+                );
+            }
 
             $lockedTarget = User::query()
                 ->whereKey($target->getKey())
@@ -97,7 +101,7 @@ class EventMembershipService
                     'user_id' => $lockedTarget->getKey(),
                     'membership_role' => $membershipRole,
                     'status' => 'active',
-                    'assigned_by_user_id' => $actor->getKey(),
+                    'assigned_by_user_id' => $lockedActor->getKey(),
                     'assigned_at' => $now,
                     'revoked_at' => null,
                     'revoked_by_user_id' => null,
@@ -107,7 +111,7 @@ class EventMembershipService
                 $membership->fill([
                     'membership_role' => $membershipRole,
                     'status' => 'active',
-                    'assigned_by_user_id' => $actor->getKey(),
+                    'assigned_by_user_id' => $lockedActor->getKey(),
                     'assigned_at' => $now,
                     'revoked_at' => null,
                     'revoked_by_user_id' => null,
@@ -127,7 +131,7 @@ class EventMembershipService
                 'old_status' => $oldStatus,
                 'new_status' => 'active',
                 'reason_code' => $reasonCode,
-                'actor_user_id' => $actor->getKey(),
+                'actor_user_id' => $lockedActor->getKey(),
                 'created_at' => $now,
             ]);
 
@@ -137,20 +141,24 @@ class EventMembershipService
 
     public function revoke(User $actor, Event $event, User $target): EventMembership
     {
-        Gate::authorize('manageMembers', $event);
-
-        $isAdministrator = $actor->can(PermissionNames::EVENTS_CREATE);
-
         return DB::transaction(function () use (
             $actor,
             $event,
-            $target,
-            $isAdministrator
+            $target
         ): EventMembership {
             $lockedEvent = Event::query()
                 ->whereKey($event->getKey())
                 ->lockForUpdate()
                 ->firstOrFail();
+
+            $lockedActor = User::query()
+                ->whereKey($actor->getKey())
+                ->lockForUpdate()
+                ->firstOrFail();
+
+            Gate::forUser($lockedActor)->authorize('manageMembers', $lockedEvent);
+
+            $isAdministrator = $lockedActor->can(PermissionNames::EVENTS_CREATE);
 
             if ($lockedEvent->status === 'archived' && ! $isAdministrator) {
                 throw new AuthorizationException(
@@ -186,7 +194,7 @@ class EventMembershipService
             $membership->fill([
                 'status' => 'revoked',
                 'revoked_at' => $now,
-                'revoked_by_user_id' => $actor->getKey(),
+                'revoked_by_user_id' => $lockedActor->getKey(),
             ])->save();
 
             DB::table('event_membership_events')->insert([
@@ -198,7 +206,7 @@ class EventMembershipService
                 'old_status' => 'active',
                 'new_status' => 'revoked',
                 'reason_code' => 'member_revoked',
-                'actor_user_id' => $actor->getKey(),
+                'actor_user_id' => $lockedActor->getKey(),
                 'created_at' => $now,
             ]);
 

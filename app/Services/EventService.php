@@ -22,19 +22,25 @@ class EventService
      */
     public function create(User $actor, array $data): Event
     {
-        Gate::authorize('create', Event::class);
+        return DB::transaction(function () use ($actor, $data): Event {
+            $lockedActor = User::query()
+                ->whereKey($actor->getKey())
+                ->lockForUpdate()
+                ->firstOrFail();
 
-        $manager = User::query()
-            ->where('public_id', $data['manager_public_id'] ?? '')
-            ->first();
+            Gate::forUser($lockedActor)->authorize('create', Event::class);
 
-        if ($manager === null) {
-            throw ValidationException::withMessages([
-                'manager_public_id' => 'Pilih guru aktif sebagai pengelola awal.',
-            ]);
-        }
+            $manager = User::query()
+                ->where('public_id', $data['manager_public_id'] ?? '')
+                ->lockForUpdate()
+                ->first();
 
-        return DB::transaction(function () use ($actor, $manager, $data): Event {
+            if ($manager === null) {
+                throw ValidationException::withMessages([
+                    'manager_public_id' => 'Pilih guru aktif sebagai pengelola awal.',
+                ]);
+            }
+
             $event = Event::query()->create([
                 'title' => $data['title'],
                 'description' => $data['description'] ?? null,
@@ -42,10 +48,15 @@ class EventService
                 'ends_at' => $data['ends_at'] ?? null,
                 'status' => 'draft',
                 'visibility' => $data['visibility'] ?? 'internal',
-                'created_by_user_id' => $actor->getKey(),
+                'created_by_user_id' => $lockedActor->getKey(),
             ]);
 
-            $this->memberships->assign($actor, $event, $manager, 'manager');
+            $this->memberships->assign(
+                $lockedActor,
+                $event,
+                $manager,
+                'manager'
+            );
 
             return $event->fresh(['creator', 'memberships.user']);
         });
@@ -56,24 +67,36 @@ class EventService
      */
     public function update(User $actor, Event $event, array $data): Event
     {
-        Gate::authorize('update', $event);
+        return DB::transaction(function () use ($actor, $event, $data): Event {
+            $lockedEvent = Event::query()
+                ->whereKey($event->getKey())
+                ->lockForUpdate()
+                ->firstOrFail();
 
-        $isAdministrator = $actor->can(PermissionNames::EVENTS_CREATE);
+            $lockedActor = User::query()
+                ->whereKey($actor->getKey())
+                ->lockForUpdate()
+                ->firstOrFail();
 
-        if ($event->status === 'archived' && ! $isAdministrator) {
-            abort(403);
-        }
+            Gate::forUser($lockedActor)->authorize('update', $lockedEvent);
 
-        if (! $isAdministrator && array_key_exists('visibility', $data)) {
-            abort(403);
-        }
+            $isAdministrator = $lockedActor->can(PermissionNames::EVENTS_CREATE);
 
-        if (! $isAdministrator && ($data['status'] ?? null) === 'archived') {
-            abort(403);
-        }
+            if ($lockedEvent->status === 'archived' && ! $isAdministrator) {
+                abort(403);
+            }
 
-        $event->fill($data)->save();
+            if (! $isAdministrator && array_key_exists('visibility', $data)) {
+                abort(403);
+            }
 
-        return $event->fresh(['creator']);
+            if (! $isAdministrator && ($data['status'] ?? null) === 'archived') {
+                abort(403);
+            }
+
+            $lockedEvent->fill($data)->save();
+
+            return $lockedEvent->fresh(['creator']);
+        });
     }
 }
