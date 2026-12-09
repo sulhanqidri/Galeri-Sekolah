@@ -122,7 +122,7 @@
             </nav>
         </header>
 
-        <main class="mx-auto max-w-screen-2xl space-y-7 px-4 py-7 sm:px-6 lg:px-8 lg:py-9">
+        <main class="mx-auto w-full min-w-0 max-w-screen-2xl space-y-7 px-4 py-7 sm:px-6 lg:px-8 lg:py-9">
             @if (session('status'))
                 <div role="status" class="flex items-start gap-3 rounded-xl border border-emerald-200 bg-emerald-50 px-5 py-4 text-sm text-emerald-800">
                     <span class="font-bold">Berhasil</span>

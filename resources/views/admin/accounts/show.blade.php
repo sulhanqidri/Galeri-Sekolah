@@ -25,7 +25,7 @@
     ];
 @endphp
 
-<div class="space-y-6">
+<div class="w-full min-w-0 space-y-6">
     <div class="flex flex-wrap items-center justify-between gap-3">
         <div class="flex flex-wrap items-center gap-2 text-xs font-medium text-slate-400">
             <a href="{{ route('dashboard') }}" class="hover:text-blue-700">Dashboard</a>
@@ -65,8 +65,8 @@
             </div>
         </div>
 
-        <div class="grid gap-4 p-6 sm:grid-cols-3 sm:p-7">
-            <div class="rounded-xl bg-slate-50 p-4">
+        <div class="grid min-w-0 grid-cols-1 gap-4 p-6 sm:grid-cols-2 sm:p-7 2xl:grid-cols-3">
+            <div class="min-w-0 rounded-xl bg-slate-50 p-4">
                 <p class="text-xs font-medium text-slate-500">Aktivasi</p>
                 <p class="mt-2 text-sm font-semibold text-slate-800">{{ $user->activated_at?->format('d M Y, H:i') ?? 'Belum aktivasi' }}</p>
             </div>
@@ -112,7 +112,7 @@
             <p class="mt-1 text-sm text-slate-500">Catatan verifikasi menentukan pemberian atau pencabutan role guru dan siswa.</p>
         </div>
 
-        <div class="grid gap-5 xl:grid-cols-2">
+        <div class="grid min-w-0 gap-5 xl:grid-cols-2">
             @foreach (['teacher' => 'Guru', 'student' => 'Siswa'] as $identityType => $label)
                 @php
                     $latestSubmission = $identityHistory->firstWhere('identity_type', $identityType);
@@ -123,7 +123,7 @@
                     $effectiveBadge = $identityStatuses[$effectiveStatus] ?? null;
                 @endphp
 
-                <article class="rounded-2xl border border-slate-200 bg-white p-5 shadow-sm sm:p-6">
+                <article class="min-w-0 rounded-2xl border border-slate-200 bg-white p-5 shadow-sm sm:p-6">
                     <div class="flex items-center justify-between gap-3">
                         <div>
                             <p class="text-xs font-semibold uppercase tracking-wider text-slate-400">Identitas</p>
@@ -239,7 +239,7 @@
             <h2 class="text-base font-bold text-slate-900">Riwayat verifikasi identitas</h2>
             <p class="mt-1 text-sm text-slate-500">Catatan pengajuan dan keputusan verifikasi guru maupun siswa.</p>
         </div>
-        <div class="overflow-x-auto">
+        <div class="min-w-0 overflow-x-auto">
             <table class="w-full min-w-[720px] text-left text-sm">
                 <thead class="bg-slate-50 text-[11px] font-bold uppercase tracking-wider text-slate-500">
                     <tr>
@@ -275,8 +275,8 @@
         </div>
     </section>
 
-    <div class="grid gap-5 xl:grid-cols-2">
-        <section class="rounded-2xl border border-slate-200 bg-white p-5 shadow-sm sm:p-6">
+    <div class="grid min-w-0 gap-5 xl:grid-cols-2">
+        <section class="min-w-0 rounded-2xl border border-slate-200 bg-white p-5 shadow-sm sm:p-6">
             <h2 class="text-base font-bold text-slate-900">Riwayat status akun</h2>
             <p class="mt-1 text-sm text-slate-500">Perubahan status yang tercatat secara permanen.</p>
             <div class="mt-5 space-y-4">
