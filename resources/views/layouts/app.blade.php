@@ -56,7 +56,7 @@
                     </a>
                 @endcan
 
-                @if (auth()->user()->can('events.create') || auth()->user()->hasAnyRole(['teacher', 'student']))
+                @if (config('events.enabled') && (auth()->user()->can('events.create') || auth()->user()->hasAnyRole(['teacher', 'student'])))
                     <a href="{{ route('events.index') }}"
                        @if (request()->routeIs('events.*')) aria-current="page" @endif
                        class="flex items-center gap-3 rounded-xl px-3 py-3 text-sm font-medium transition {{ request()->routeIs('events.*') ? 'bg-blue-50 font-semibold text-blue-700 ring-1 ring-inset ring-blue-100' : 'text-slate-600 hover:bg-slate-50 hover:text-blue-700' }}">
@@ -126,7 +126,7 @@
                 @can('users.view')
                     <a href="{{ route('admin.accounts.index') }}" class="shrink-0 rounded-lg px-3 py-2 text-xs font-semibold {{ request()->routeIs('admin.accounts.*') ? 'bg-blue-50 text-blue-700' : 'text-slate-600 hover:bg-slate-100' }}">Manajemen Akun</a>
                 @endcan
-                @if (auth()->user()->can('events.create') || auth()->user()->hasAnyRole(['teacher', 'student']))
+                @if (config('events.enabled') && (auth()->user()->can('events.create') || auth()->user()->hasAnyRole(['teacher', 'student'])))
                     <a href="{{ route('events.index') }}" class="shrink-0 rounded-lg px-3 py-2 text-xs font-semibold {{ request()->routeIs('events.*') ? 'bg-blue-50 text-blue-700' : 'text-slate-600 hover:bg-slate-100' }}">Kegiatan</a>
                 @endif
                 <a href="{{ route('profile.edit') }}" class="shrink-0 rounded-lg px-3 py-2 text-xs font-semibold {{ request()->routeIs('profile.*') ? 'bg-blue-50 text-blue-700' : 'text-slate-600 hover:bg-slate-100' }}">Profil Saya</a>

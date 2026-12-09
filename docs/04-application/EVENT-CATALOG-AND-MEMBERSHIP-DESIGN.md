@@ -3,6 +3,20 @@
 **Branch:** `feature/phase-2-identity-catalog`  
 **Status:** Implementation drafted; automated and production verification pending.
 
+## Feature flag and rollout
+
+The catalogue is disabled by default with `EVENT_CATALOG_ENABLED=false`. Routes and navigation remain hidden until the database migrations are applied and verified. Automated tests enable the flag through `phpunit.xml`.
+
+Production activation sequence:
+1. Pull code while the flag remains false.
+2. Run tests against `galeri_sekolah_test`.
+3. Back up production PostgreSQL.
+4. Apply the three event migrations using the owner migration runner.
+5. Verify table constraints, grants, and append-only triggers.
+6. Set `EVENT_CATALOG_ENABLED=true`, rebuild Laravel config cache, then verify the event routes and pages.
+
+Disabling the flag hides routes and navigation without deleting event records.
+
 ## Scope
 
 This increment implements the Phase 2 roadmap item **Events and event membership/assignment**. It does not implement albums, media uploads, object storage, moderation, or public media delivery.

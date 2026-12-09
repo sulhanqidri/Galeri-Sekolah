@@ -56,6 +56,7 @@ Route::middleware(['auth', 'account.active'])
         ])->where('user', '[0-9A-HJKMNP-TV-Z]{26}')->name('identity.review');
     });
 
+if (config('events.enabled')) {
 Route::middleware(['auth', 'account.active'])
     ->prefix('events')
     ->name('events.')
@@ -86,6 +87,7 @@ Route::middleware(['auth', 'account.active'])
             ->where('user', '[0-9A-HJKMNP-TV-Z]{26}')
             ->name('members.revoke');
     });
+}
 
 Route::middleware(['auth', 'account.active'])->group(function () {
     Route::get('/profile', [ProfileController::class, 'edit'])
