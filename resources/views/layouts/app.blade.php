@@ -56,6 +56,18 @@
                     </a>
                 @endcan
 
+                @if (auth()->user()->can('events.create') || auth()->user()->hasAnyRole(['teacher', 'student']))
+                    <a href="{{ route('events.index') }}"
+                       @if (request()->routeIs('events.*')) aria-current="page" @endif
+                       class="flex items-center gap-3 rounded-xl px-3 py-3 text-sm font-medium transition {{ request()->routeIs('events.*') ? 'bg-blue-50 font-semibold text-blue-700 ring-1 ring-inset ring-blue-100' : 'text-slate-600 hover:bg-slate-50 hover:text-blue-700' }}">
+                        <svg class="h-5 w-5 shrink-0" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8">
+                            <rect x="3" y="4" width="18" height="17" rx="2"/>
+                            <path stroke-linecap="round" d="M16 2v4M8 2v4M3 10h18"/>
+                        </svg>
+                        Kegiatan
+                    </a>
+                @endif
+
                 <a href="{{ route('profile.edit') }}"
                    @if (request()->routeIs('profile.*')) aria-current="page" @endif
                    class="flex items-center gap-3 rounded-xl px-3 py-3 text-sm font-medium transition {{ request()->routeIs('profile.*') ? 'bg-blue-50 font-semibold text-blue-700 ring-1 ring-inset ring-blue-100' : 'text-slate-600 hover:bg-slate-50 hover:text-blue-700' }}">
@@ -114,6 +126,9 @@
                 @can('users.view')
                     <a href="{{ route('admin.accounts.index') }}" class="shrink-0 rounded-lg px-3 py-2 text-xs font-semibold {{ request()->routeIs('admin.accounts.*') ? 'bg-blue-50 text-blue-700' : 'text-slate-600 hover:bg-slate-100' }}">Manajemen Akun</a>
                 @endcan
+                @if (auth()->user()->can('events.create') || auth()->user()->hasAnyRole(['teacher', 'student']))
+                    <a href="{{ route('events.index') }}" class="shrink-0 rounded-lg px-3 py-2 text-xs font-semibold {{ request()->routeIs('events.*') ? 'bg-blue-50 text-blue-700' : 'text-slate-600 hover:bg-slate-100' }}">Kegiatan</a>
+                @endif
                 <a href="{{ route('profile.edit') }}" class="shrink-0 rounded-lg px-3 py-2 text-xs font-semibold {{ request()->routeIs('profile.*') ? 'bg-blue-50 text-blue-700' : 'text-slate-600 hover:bg-slate-100' }}">Profil Saya</a>
                 <form method="POST" action="{{ route('logout') }}" class="shrink-0">
                     @csrf
