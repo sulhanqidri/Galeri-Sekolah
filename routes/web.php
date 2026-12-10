@@ -5,6 +5,7 @@ use App\Http\Controllers\Account\ProfileController;
 use App\Http\Controllers\Admin\AccountAdminController;
 use App\Http\Controllers\AlbumController;
 use App\Http\Controllers\EventController;
+use App\Http\Controllers\MediaController;
 use Illuminate\Http\Request;
 use Illuminate\Support\Facades\Route;
 
@@ -87,6 +88,24 @@ if (config('events.enabled')) {
                 ->where('event', '[0-9A-HJKMNP-TV-Z]{26}')
                 ->where('user', '[0-9A-HJKMNP-TV-Z]{26}')
                 ->name('members.revoke');
+
+            Route::get('/{event}/albums/{album}', [AlbumController::class, 'show'])
+                ->where('event', '[0-9A-HJKMNP-TV-Z]{26}')
+                ->where('album', '[0-9A-HJKMNP-TV-Z]{26}')
+                ->name('albums.show');
+
+            Route::post('/{event}/albums/{album}/media', [MediaController::class, 'store'])
+                ->middleware('throttle:8,1')
+                ->where('event', '[0-9A-HJKMNP-TV-Z]{26}')
+                ->where('album', '[0-9A-HJKMNP-TV-Z]{26}')
+                ->name('albums.media.store');
+
+            Route::get('/{event}/albums/{album}/media/{media}/file/{variant}', [MediaController::class, 'file'])
+                ->where('event', '[0-9A-HJKMNP-TV-Z]{26}')
+                ->where('album', '[0-9A-HJKMNP-TV-Z]{26}')
+                ->where('media', '[0-9A-HJKMNP-TV-Z]{26}')
+                ->where('variant', 'web|thumbnail|poster')
+                ->name('albums.media.file');
 
             Route::post('/{event}/albums', [AlbumController::class, 'store'])
                 ->where('event', '[0-9A-HJKMNP-TV-Z]{26}')
