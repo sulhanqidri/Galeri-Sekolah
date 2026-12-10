@@ -78,17 +78,8 @@ final class MediaUploadService
             ]);
         }
 
-        $safeName = str_replace(
-            '\\',
-            '/',
-            $file->getClientOriginalName()
-        );
-
-        $safeName = basename($safeName);
-        $safeName = preg_replace('/[\x00-\x1F\x7F]/u', '', $safeName)
-            ?: 'upload';
-
-        $safeName = mb_substr($safeName, 0, 255);
+        // Use the generated private storage filename; never persist the client filename.
+        $generatedFilename = basename($originalPath);
 
         $originalPath = sprintf(
             'media/originals/%s/%s.%s',
@@ -139,7 +130,7 @@ final class MediaUploadService
                 $originalPath,
                 $originalBytes,
                 $mime,
-                $safeName
+                $generatedFilename
             ): Media {
                 $lockedEvent = Event::query()
                     ->whereKey($event->getKey())
@@ -185,7 +176,7 @@ final class MediaUploadService
                     'media_type' => $mediaType,
                     'original_disk' => 'local',
                     'original_path' => $originalPath,
-                    'original_filename' => $safeName,
+                    'original_filename' => $generatedFilename,
                     'original_mime_type' => $mime,
                     'original_size_bytes' => $originalBytes,
                     'processing_status' => 'pending',
