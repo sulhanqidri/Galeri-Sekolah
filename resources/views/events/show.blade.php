@@ -143,6 +143,14 @@
                         Dibuat oleh {{ $album->createdBy?->name ?? 'Pengguna tidak tersedia' }}
                     </p>
 
+                    <div class="mt-4 flex items-center justify-between gap-3 border-t border-slate-100 pt-4">
+                        <span class="text-xs text-slate-500">{{ $album->media_count ?? 0 }} media</span>
+                        <a href="{{ route('events.albums.show', [$event, $album]) }}"
+                           class="rounded-lg bg-blue-700 px-4 py-2.5 text-xs font-semibold text-white hover:bg-blue-800">
+                            Buka album
+                        </a>
+                    </div>
+
                     @can('update', [$album, $event])
                         @if ($event->status !== 'archived')
                             <details class="mt-4 border-t border-slate-100 pt-4">
