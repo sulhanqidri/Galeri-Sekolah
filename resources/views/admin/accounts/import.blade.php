@@ -104,6 +104,12 @@
              role="status"
              aria-live="polite"></div>
 
+        @error('file')
+            <div class="rounded-xl border border-rose-200 bg-rose-50 px-4 py-3 text-sm text-rose-800" role="alert">
+                {{ $message }}
+            </div>
+        @enderror
+
         <form id="account-import-form"
               method="POST"
               action="{{ route('admin.accounts.import.store') }}"
