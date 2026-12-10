@@ -107,8 +107,85 @@ const initPublicGalleryLightbox = () => {
     });
 };
 
-if (document.readyState === 'loading') {
-    document.addEventListener('DOMContentLoaded', initPublicGalleryLightbox);
-} else {
+const initMediaUploadForm = () => {
+    const form = document.querySelector('[data-media-upload-form]');
+
+    if (!form || form.dataset.initialized === 'true') {
+        return;
+    }
+
+    const input = form.querySelector('[data-media-upload-input]');
+    const summary = form.querySelector('[data-upload-summary]');
+    const submitButton = form.querySelector('[data-upload-submit]');
+
+    if (!input || !summary || !submitButton) {
+        return;
+    }
+
+    form.dataset.initialized = 'true';
+
+    const maxFiles = Number(form.dataset.maxFiles || 5);
+    const maxBytes = Number(form.dataset.maxTotalBytes || 104857600);
+
+    const formatBytes = (bytes) => {
+        if (bytes < 1024 * 1024) {
+            return Math.ceil(bytes / 1024) + ' KiB';
+        }
+
+        return (bytes / (1024 * 1024)).toFixed(1) + ' MiB';
+    };
+
+    const updateSummary = () => {
+        const files = Array.from(input.files || []);
+        const totalBytes = files.reduce((total, file) => total + file.size, 0);
+        const exceedsCount = files.length > maxFiles;
+        const exceedsSize = totalBytes > maxBytes;
+
+        if (files.length === 0) {
+            summary.textContent = 'Belum ada file dipilih.';
+        } else {
+            summary.textContent = files.length + ' file dipilih · ' + formatBytes(totalBytes);
+        }
+
+        if (exceedsCount || exceedsSize) {
+            summary.textContent += exceedsCount
+                ? ' · Maksimal ' + maxFiles + ' file.'
+                : ' · Total ukuran melebihi ' + formatBytes(maxBytes) + '.';
+
+            summary.classList.remove('text-slate-500');
+            summary.classList.add('text-rose-700');
+        } else {
+            summary.classList.remove('text-rose-700');
+            summary.classList.add('text-slate-500');
+        }
+
+        submitButton.disabled = files.length === 0 || exceedsCount || exceedsSize;
+    };
+
+    input.addEventListener('change', updateSummary);
+
+    form.addEventListener('submit', (event) => {
+        updateSummary();
+
+        if (submitButton.disabled) {
+            event.preventDefault();
+            return;
+        }
+
+        submitButton.disabled = true;
+        submitButton.textContent = 'Mengunggah...';
+    });
+
+    updateSummary();
+};
+
+const initializePublicPages = () => {
     initPublicGalleryLightbox();
+    initMediaUploadForm();
+};
+
+if (document.readyState === 'loading') {
+    document.addEventListener('DOMContentLoaded', initializePublicPages);
+} else {
+    initializePublicPages();
 }
