@@ -1,12 +1,12 @@
 <?php
 
-namespace App\\Services;
+namespace App\Services;
 
-use App\\Models\\User;
-use Illuminate\\Http\\UploadedFile;
-use Illuminate\\Support\\Facades\\DB;
-use Illuminate\\Support\\Facades\\Validator;
-use Illuminate\\Validation\\ValidationException;
+use App\Models\User;
+use Illuminate\Http\UploadedFile;
+use Illuminate\Support\Facades\DB;
+use Illuminate\Support\Facades\Validator;
+use Illuminate\Validation\ValidationException;
 
 class AccountCsvImportService
 {
@@ -20,8 +20,7 @@ class AccountCsvImportService
     /**
      * Import teacher/student accounts in one transaction.
      *
-     * The returned activation tokens are plaintext and must only be sent
-     * to the authorized administrator once. They are never persisted here.
+     * Plain activation tokens are returned once and are never persisted.
      *
      * @return list<array{name: string, email: ?string, account_type: string, activation_token: string, token_expires_at: string}>
      */
@@ -39,8 +38,7 @@ class AccountCsvImportService
                     $row['email']
                 );
 
-                // Every imported account still enters the normal school
-                // identity review workflow. No role is assigned here.
+                // Import never assigns a role or activates the account.
                 $this->verification->submit(
                     $result['user'],
                     $actor,
@@ -75,7 +73,7 @@ class AccountCsvImportService
         }
 
         try {
-            $header = fgetcsv($handle, null, ',', '"', '\\\\');
+            $header = fgetcsv($handle, null, ',', '"', '\\');
 
             if ($header === false) {
                 throw ValidationException::withMessages([
@@ -89,7 +87,7 @@ class AccountCsvImportService
             );
 
             if (isset($header[0])) {
-                $header[0] = preg_replace('/^\\xEF\\xBB\\xBF/', '', $header[0]) ?? $header[0];
+                $header[0] = preg_replace('/^\xEF\xBB\xBF/', '', $header[0]) ?? $header[0];
             }
 
             $header = array_map('strtolower', $header);
@@ -105,7 +103,7 @@ class AccountCsvImportService
             $seenEmails = [];
             $line = 1;
 
-            while (($fields = fgetcsv($handle, null, ',', '"', '\\\\')) !== false) {
+            while (($fields = fgetcsv($handle, null, ',', '"', '\\')) !== false) {
                 $line++;
 
                 if (
