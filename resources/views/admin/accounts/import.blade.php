@@ -99,7 +99,13 @@
             </p>
         </div>
 
-        <form method="POST"
+        <div id="account-import-feedback"
+             class="hidden rounded-xl border px-4 py-3 text-sm"
+             role="status"
+             aria-live="polite"></div>
+
+        <form id="account-import-form"
+              method="POST"
               action="{{ route('admin.accounts.import.store') }}"
               enctype="multipart/form-data"
               class="mt-6 space-y-5">
@@ -120,7 +126,7 @@
                 </p>
             </div>
 
-            <button type="submit"
+            <button id="account-import-submit" type="submit"
                     class="inline-flex items-center gap-2 rounded-xl bg-blue-700 px-5 py-3 text-sm font-semibold text-white shadow-sm transition hover:bg-blue-800 focus:outline-none focus:ring-4 focus:ring-blue-200">
                 <svg class="h-5 w-5" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" aria-hidden="true">
                     <path stroke-linecap="round" stroke-linejoin="round" d="M12 16V4m0 0L8 8m4-4 4 4M4 16v4h16v-4"/>
@@ -140,4 +146,110 @@
         </ul>
     </section>
 </div>
+
+<script>
+(() => {
+    const form = document.getElementById('account-import-form');
+    const feedback = document.getElementById('account-import-feedback');
+    const submitButton = document.getElementById('account-import-submit');
+
+    if (!form || !feedback || !submitButton) {
+        return;
+    }
+
+    const showFeedback = (type, message) => {
+        feedback.className = 'rounded-xl border px-4 py-3 text-sm ' + (
+            type === 'success'
+                ? 'border-emerald-200 bg-emerald-50 text-emerald-800'
+                : 'border-rose-200 bg-rose-50 text-rose-800'
+        );
+        feedback.textContent = message;
+    };
+
+    form.addEventListener('submit', async (event) => {
+        event.preventDefault();
+
+        if (submitButton.disabled) {
+            return;
+        }
+
+        submitButton.disabled = true;
+        submitButton.classList.add('cursor-wait', 'opacity-60');
+        const originalLabel = submitButton.textContent.trim();
+        submitButton.textContent = 'Memproses import...';
+
+        try {
+            const response = await fetch(form.action, {
+                method: 'POST',
+                body: new FormData(form),
+                credentials: 'same-origin',
+                headers: {
+                    'Accept': 'application/json',
+                    'X-Requested-With': 'XMLHttpRequest'
+                }
+            });
+
+            const contentType = response.headers.get('content-type') || '';
+
+            if (response.ok && contentType.includes('text/csv')) {
+                const blob = await response.blob();
+
+                if (blob.size === 0) {
+                    throw new Error('File token aktivasi kosong. Periksa hasil import sebelum mencoba lagi.');
+                }
+
+                const disposition = response.headers.get('content-disposition') || '';
+                const filenameMatch = disposition.match(/filename="?([^";]+)"?/i);
+                const filename = filenameMatch
+                    ? filenameMatch[1]
+                    : 'Token_Aktivasi_Import_Akun.csv';
+
+                const downloadUrl = URL.createObjectURL(blob);
+                const downloadLink = document.createElement('a');
+                downloadLink.href = downloadUrl;
+                downloadLink.download = filename;
+                document.body.appendChild(downloadLink);
+                downloadLink.click();
+                downloadLink.remove();
+                window.setTimeout(() => URL.revokeObjectURL(downloadUrl), 1500);
+
+                const importedCount = response.headers.get('X-Import-Count') || '0';
+                showFeedback(
+                    'success',
+                    'Import berhasil. ' + importedCount + ' akun dibuat. File token aktivasi sudah diunduh. Simpan file token tersebut dan jangan unggah ulang file yang sama.'
+                );
+                form.reset();
+                return;
+            }
+
+            const payload = contentType.includes('application/json')
+                ? await response.json()
+                : null;
+
+            const validationMessages = payload && payload.errors
+                ? Object.values(payload.errors).flat()
+                : [];
+
+            const message = validationMessages[0]
+                || payload?.message
+                || (response.redirected
+                    ? 'Sesi login mungkin sudah berakhir. Muat ulang halaman lalu login kembali.'
+                    : 'Import gagal. Tidak ada akun yang dinyatakan berhasil dibuat. Periksa file dan coba lagi.');
+
+            showFeedback('error', message);
+        } catch (error) {
+            showFeedback(
+                'error',
+                error instanceof Error
+                    ? error.message
+                    : 'Terjadi kesalahan saat mengirim file. Periksa koneksi dan status akun sebelum mencoba ulang.'
+            );
+        } finally {
+            submitButton.disabled = false;
+            submitButton.classList.remove('cursor-wait', 'opacity-60');
+            submitButton.textContent = originalLabel;
+        }
+    });
+})();
+</script>
 @endsection
