@@ -33,4 +33,22 @@ return [
         'MEDIA_RESERVATION_TTL_MINUTES',
         30
     ),
+
+    // Longer than the media worker timeout (540s), shorter than retry_after (720s).
+    'processing_lease_seconds' => (int) env(
+        'MEDIA_PROCESSING_LEASE_SECONDS',
+        660
+    ),
+
+    // Bounds repeated recovery dispatches across newly-created queue jobs.
+    'max_processing_attempts' => (int) env(
+        'MEDIA_MAX_PROCESSING_ATTEMPTS',
+        3
+    ),
+
+    // Avoid expiring a reservation while a slow upload request is still completing.
+    'reservation_expiry_grace_minutes' => (int) env(
+        'MEDIA_RESERVATION_EXPIRY_GRACE_MINUTES',
+        15
+    ),
 ];
