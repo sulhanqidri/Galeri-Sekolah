@@ -124,7 +124,7 @@ const initMediaUploadForm = () => {
 
     form.dataset.initialized = 'true';
 
-    const maxFiles = Number(form.dataset.maxFiles || 5);
+    const maxFiles = Number(form.dataset.maxFiles || 10);
     const maxBytes = Number(form.dataset.maxTotalBytes || 104857600);
 
     const formatBytes = (bytes) => {
