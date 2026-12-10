@@ -164,7 +164,7 @@
     }
 
     const showFeedback = (type, message) => {
-        feedback.className = 'rounded-xl border px-4 py-3 text-sm ' + (
+        feedback.className = 'whitespace-pre-line rounded-xl border px-4 py-3 text-sm ' + (
             type === 'success'
                 ? 'border-emerald-200 bg-emerald-50 text-emerald-800'
                 : 'border-rose-200 bg-rose-50 text-rose-800'
@@ -236,7 +236,14 @@
                 ? Object.values(payload.errors).flat()
                 : [];
 
-            const message = validationMessages[0]
+            const validationSummary = validationMessages.length
+                ? validationMessages.slice(0, 5).join('\n')
+                    + (validationMessages.length > 5
+                        ? '\nDan ' + (validationMessages.length - 5) + ' kesalahan lainnya.'
+                        : '')
+                : '';
+
+            const message = validationSummary
                 || payload?.message
                 || (response.redirected
                     ? 'Sesi login mungkin sudah berakhir. Muat ulang halaman lalu login kembali.'
