@@ -175,7 +175,7 @@
 
         submitButton.disabled = true;
         submitButton.classList.add('cursor-wait', 'opacity-60');
-        const originalLabel = submitButton.textContent.trim();
+        const originalButtonHtml = submitButton.innerHTML;
         submitButton.textContent = 'Memproses import...';
 
         try {
@@ -247,7 +247,7 @@
         } finally {
             submitButton.disabled = false;
             submitButton.classList.remove('cursor-wait', 'opacity-60');
-            submitButton.textContent = originalLabel;
+            submitButton.innerHTML = originalButtonHtml;
         }
     });
 })();
