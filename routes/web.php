@@ -6,12 +6,17 @@ use App\Http\Controllers\Admin\AccountAdminController;
 use App\Http\Controllers\AlbumController;
 use App\Http\Controllers\EventController;
 use App\Http\Controllers\MediaController;
+use App\Http\Controllers\PublicGalleryController;
 use Illuminate\Http\Request;
 use Illuminate\Support\Facades\Route;
 
 Route::get('/', function (Request $request) {
-    return $request->user()
-        ? redirect()->route('dashboard')
+    if ($request->user()) {
+        return redirect()->route('dashboard');
+    }
+
+    return config('events.enabled')
+        ? redirect()->route('public.gallery.index')
         : view('welcome');
 });
 
@@ -69,6 +74,25 @@ Route::middleware(['auth', 'account.active'])
     });
 
 if (config('events.enabled')) {
+    Route::get('/galeri', [PublicGalleryController::class, 'index'])
+        ->name('public.gallery.index');
+
+    Route::get('/galeri/{event}', [PublicGalleryController::class, 'event'])
+        ->where('event', '[0-9A-HJKMNP-TV-Z]{26}')
+        ->name('public.gallery.event');
+
+    Route::get('/galeri/{event}/album/{album}', [PublicGalleryController::class, 'album'])
+        ->where('event', '[0-9A-HJKMNP-TV-Z]{26}')
+        ->where('album', '[0-9A-HJKMNP-TV-Z]{26}')
+        ->name('public.gallery.album');
+
+    Route::get('/galeri/{event}/album/{album}/media/{media}/{variant}', [PublicGalleryController::class, 'file'])
+        ->where('event', '[0-9A-HJKMNP-TV-Z]{26}')
+        ->where('album', '[0-9A-HJKMNP-TV-Z]{26}')
+        ->where('media', '[0-9A-HJKMNP-TV-Z]{26}')
+        ->where('variant', 'web|thumbnail|poster')
+        ->name('public.gallery.media.file');
+
     Route::middleware(['auth', 'account.active'])
         ->prefix('events')
         ->name('events.')
