@@ -62,8 +62,18 @@ class MediaController extends Controller
             ]);
         }
 
+        $batchId = $validated['idempotency_key'];
+        $receivedCount = count($files);
         $uploadedCount = 0;
         $warnings = [];
+
+        Log::info('Media upload batch received.', [
+            'batch_id' => $batchId,
+            'event_id' => $event->getKey(),
+            'album_id' => $album->getKey(),
+            'received_count' => $receivedCount,
+            'total_bytes' => $totalBytes,
+        ]);
 
         foreach ($files as $index => $file) {
             $fileNumber = $index + 1;
@@ -75,7 +85,7 @@ class MediaController extends Controller
             );
 
             try {
-                $uploads->store(
+                $media = $uploads->store(
                     actor: $request->user(),
                     event: $event,
                     album: $album,
@@ -84,6 +94,15 @@ class MediaController extends Controller
                 );
 
                 $uploadedCount++;
+
+                Log::info('Media upload batch item accepted.', [
+                    'batch_id' => $batchId,
+                    'event_id' => $event->getKey(),
+                    'album_id' => $album->getKey(),
+                    'file_number' => $fileNumber,
+                    'media_id' => $media->getKey(),
+                    'size_bytes' => (int) $file->getSize(),
+                ]);
             } catch (ValidationException $exception) {
                 $messages = collect($exception->errors())
                     ->flatten()
@@ -93,6 +112,7 @@ class MediaController extends Controller
                 $warnings[] = 'File #'.$fileNumber.': '.$messages;
 
                 Log::notice('Media batch item was rejected by validation.', [
+                    'batch_id' => $batchId,
                     'event_id' => $event->getKey(),
                     'album_id' => $album->getKey(),
                     'file_number' => $fileNumber,
@@ -102,6 +122,7 @@ class MediaController extends Controller
                 $warnings[] = 'File #'.$fileNumber.': gagal diproses karena kesalahan server.';
 
                 Log::error('Media batch item failed unexpectedly.', [
+                    'batch_id' => $batchId,
                     'event_id' => $event->getKey(),
                     'album_id' => $album->getKey(),
                     'file_number' => $fileNumber,
@@ -118,10 +139,19 @@ class MediaController extends Controller
             ]);
         }
 
+        Log::info('Media upload batch completed.', [
+            'batch_id' => $batchId,
+            'event_id' => $event->getKey(),
+            'album_id' => $album->getKey(),
+            'received_count' => $receivedCount,
+            'accepted_count' => $uploadedCount,
+            'failed_count' => count($warnings),
+        ]);
+
         $response = to_route('events.albums.show', [$event, $album])
             ->with(
                 'status',
-                $uploadedCount.' dari '.count($files).' file berhasil diunggah dan masuk antrean pemrosesan.'
+                $uploadedCount.' dari '.$receivedCount.' file berhasil diunggah dan masuk antrean pemrosesan.'
             );
 
         if ($warnings !== []) {
