@@ -212,6 +212,22 @@
                                     </form>
                                 @endcan
                             </div>
+
+                        @can('delete', $item)
+                            @if (in_array($item->processing_status, ['ready', 'failed'], true))
+                                <form method="POST"
+                                      action="{{ route('events.albums.media.destroy', [$event, $album, $item]) }}"
+                                      onsubmit="return confirm('Hapus media ini secara permanen? File asli dan hasil konversinya akan dihapus, dan kuota penyimpanan dikembalikan.');"
+                                      class="border-t border-slate-100 pt-3">
+                                    @csrf
+                                    @method('DELETE')
+                                    <button type="submit"
+                                            class="rounded-lg border border-rose-200 px-3 py-2 text-xs font-semibold text-rose-700 transition hover:bg-rose-50">
+                                        Hapus {{ $item->media_type === 'image' ? 'foto' : 'video' }}
+                                    </button>
+                                </form>
+                            @endif
+                        @endcan
                         @endif
                     </div>
                 </article>
