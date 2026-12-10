@@ -38,6 +38,12 @@ Route::middleware(['auth', 'account.active'])
         Route::post('/', [AccountAdminController::class, 'store'])
             ->name('store');
 
+        Route::get('/import', [AccountAdminController::class, 'import'])
+            ->name('import');
+
+        Route::get('/import/template', [AccountAdminController::class, 'downloadImportTemplate'])
+            ->name('import.template');
+
         Route::get('/{user}', [AccountAdminController::class, 'show'])
             ->where('user', '[0-9A-HJKMNP-TV-Z]{26}')
             ->name('show');
