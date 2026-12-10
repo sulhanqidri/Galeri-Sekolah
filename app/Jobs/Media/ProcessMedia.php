@@ -93,11 +93,54 @@ final class ProcessMedia implements ShouldQueue
             $disk->makeDirectory($finalDirectory);
 
             $finalFiles = [];
+            $workRootReal = realpath($workRoot);
+            $finalDirectoryPath = $disk->path($finalDirectory);
+            $finalDirectoryReal = realpath($finalDirectoryPath);
 
-            foreach ($result['files'] as $name => $relativeFile) {
+            if ($workRootReal === false || $finalDirectoryReal === false) {
+                throw new RuntimeException(
+                    'Media work or final directory is not accessible.'
+                );
+            }
+
+            foreach ($result['files'] as $name => $processedFile) {
+                if (
+                    ! is_string($name)
+                    || $name === ''
+                    || basename($name) !== $name
+                    || str_contains($name, '\\')
+                ) {
+                    throw new RuntimeException('Processed media output name is invalid.');
+                }
+
+                $sourceReal = realpath($processedFile);
+                $workPrefix = rtrim($workRootReal, DIRECTORY_SEPARATOR)
+                    . DIRECTORY_SEPARATOR;
+
+                if (
+                    $sourceReal === false
+                    || ! is_file($sourceReal)
+                    || ! str_starts_with($sourceReal, $workPrefix)
+                ) {
+                    throw new RuntimeException(
+                        'Processed media output is missing or outside its work directory.'
+                    );
+                }
+
                 $target = $finalDirectory.'/'.$name;
+                $targetPath = $finalDirectoryPath.DIRECTORY_SEPARATOR.$name;
+                $targetParentReal = realpath(dirname($targetPath));
 
-                if (! $disk->move($relativeFile, $target)) {
+                if ($targetParentReal !== $finalDirectoryReal) {
+                    throw new RuntimeException(
+                        'Processed media target is outside its final directory.'
+                    );
+                }
+
+                // The processor returns absolute paths from the local disk.
+                // Flysystem move() expects disk-relative paths, so move the
+                // validated local files with rename() instead.
+                if (! rename($sourceReal, $targetPath) || ! is_file($targetPath)) {
                     throw new RuntimeException(
                         'Could not move processed media to its final location.'
                     );
