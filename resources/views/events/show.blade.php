@@ -59,6 +59,159 @@
         </div>
     </section>
 
+
+    <section class="space-y-5 rounded-2xl border border-slate-200 bg-white p-6 shadow-sm sm:p-7">
+        <div class="flex flex-wrap items-start justify-between gap-3">
+            <div>
+                <h2 class="text-lg font-bold text-slate-900">Album dokumentasi</h2>
+                <p class="mt-1 text-sm text-slate-500">
+                    Kelompokkan dokumentasi foto dan video berdasarkan bagian kegiatan.
+                </p>
+            </div>
+            <span class="rounded-full bg-slate-100 px-3 py-1 text-xs font-semibold text-slate-600">
+                {{ $event->albums->count() }} album
+            </span>
+        </div>
+
+        @can('create', [App\Models\Album::class, $event])
+            @if (in_array($event->status, ['draft', 'open'], true))
+                <form method="POST" action="{{ route('events.albums.store', $event) }}"
+                      class="space-y-4 rounded-xl border border-blue-100 bg-blue-50/50 p-4">
+                    @csrf
+
+                    <div>
+                        <label for="new-album-title" class="mb-2 block text-sm font-semibold text-slate-700">
+                            Nama album baru
+                        </label>
+                        <input id="new-album-title" name="title" maxlength="160" required
+                               value="{{ old('title') }}"
+                               placeholder="Contoh: Dokumentasi Acara Utama"
+                               class="w-full rounded-xl border border-slate-300 bg-white px-4 py-3 text-sm outline-none focus:border-blue-500">
+                        @error('title')
+                            <p class="mt-2 text-sm text-rose-600">{{ $message }}</p>
+                        @enderror
+                    </div>
+
+                    <div>
+                        <label for="new-album-description" class="mb-2 block text-sm font-semibold text-slate-700">
+                            Deskripsi album
+                        </label>
+                        <textarea id="new-album-description" name="description" rows="2" maxlength="3000"
+                                  placeholder="Keterangan isi album (opsional)"
+                                  class="w-full rounded-xl border border-slate-300 bg-white px-4 py-3 text-sm outline-none focus:border-blue-500">{{ old('description') }}</textarea>
+                        @error('description')
+                            <p class="mt-2 text-sm text-rose-600">{{ $message }}</p>
+                        @enderror
+                    </div>
+
+                    <div class="flex justify-end">
+                        <button type="submit"
+                                class="rounded-xl bg-blue-700 px-5 py-3 text-sm font-semibold text-white hover:bg-blue-800">
+                            Buat album
+                        </button>
+                    </div>
+                </form>
+            @endif
+        @endcan
+
+        <div class="grid gap-4 md:grid-cols-2">
+            @forelse ($event->albums as $album)
+                <article class="min-w-0 rounded-xl border border-slate-200 p-5">
+                    <div class="flex flex-wrap items-center justify-between gap-2">
+                        <span class="rounded-full px-3 py-1 text-xs font-semibold
+                            {{ $album->status === 'open' ? 'bg-emerald-50 text-emerald-700' : ($album->status === 'archived' ? 'bg-slate-100 text-slate-500' : 'bg-amber-50 text-amber-700') }}">
+                            {{ match ($album->status) {
+                                'draft' => 'Draf',
+                                'open' => 'Terbuka',
+                                'closed' => 'Ditutup',
+                                'archived' => 'Diarsipkan',
+                                default => ucfirst($album->status),
+                            } }}
+                        </span>
+                        <span class="text-xs text-slate-400">
+                            {{ $album->created_at?->format('d M Y') ?? '—' }}
+                        </span>
+                    </div>
+
+                    <h3 class="mt-3 break-words text-base font-bold text-slate-900">
+                        {{ $album->title }}
+                    </h3>
+                    <p class="mt-2 min-h-10 whitespace-pre-line break-words text-sm leading-6 text-slate-500">
+                        {{ $album->description ?: 'Belum ada deskripsi album.' }}
+                    </p>
+                    <p class="mt-3 text-xs text-slate-400">
+                        Dibuat oleh {{ $album->createdBy?->name ?? 'Pengguna tidak tersedia' }}
+                    </p>
+
+                    @can('update', [$album, $event])
+                        @if ($event->status !== 'archived')
+                            <details class="mt-4 border-t border-slate-100 pt-4">
+                                <summary class="cursor-pointer text-sm font-semibold text-blue-700">
+                                    Kelola album
+                                </summary>
+
+                                <form method="POST"
+                                      action="{{ route('events.albums.update', [$event, $album]) }}"
+                                      class="mt-4 space-y-3">
+                                    @csrf
+                                    @method('PATCH')
+
+                                    <div>
+                                        <label class="mb-1 block text-xs font-semibold text-slate-600">
+                                            Nama album
+                                        </label>
+                                        <input name="title" value="{{ $album->title }}" maxlength="160" required
+                                               class="w-full rounded-lg border border-slate-300 px-3 py-2.5 text-sm">
+                                    </div>
+
+                                    <div>
+                                        <label class="mb-1 block text-xs font-semibold text-slate-600">
+                                            Deskripsi
+                                        </label>
+                                        <textarea name="description" rows="2" maxlength="3000"
+                                                  class="w-full rounded-lg border border-slate-300 px-3 py-2.5 text-sm">{{ $album->description }}</textarea>
+                                    </div>
+
+                                    <div>
+                                        <label class="mb-1 block text-xs font-semibold text-slate-600">
+                                            Status album
+                                        </label>
+                                        <select name="status" required
+                                                class="w-full rounded-lg border border-slate-300 bg-white px-3 py-2.5 text-sm">
+                                            <option value="draft" @selected($album->status === 'draft')>Draf</option>
+                                            <option value="open" @selected($album->status === 'open')>Terbuka</option>
+                                            <option value="closed" @selected($album->status === 'closed')>Ditutup</option>
+                                            <option value="archived" @selected($album->status === 'archived')>Diarsipkan</option>
+                                        </select>
+                                        @if ($event->status !== 'open')
+                                            <p class="mt-1 text-xs text-amber-700">
+                                                Album hanya dapat dibuka ketika kegiatan berstatus Terbuka.
+                                            </p>
+                                        @endif
+                                    </div>
+
+                                    <div class="flex justify-end">
+                                        <button type="submit"
+                                                class="rounded-lg bg-slate-900 px-4 py-2.5 text-xs font-semibold text-white hover:bg-slate-700">
+                                            Simpan album
+                                        </button>
+                                    </div>
+                                </form>
+                            </details>
+                        @endif
+                    @endcan
+                </article>
+            @empty
+                <div class="col-span-full rounded-xl border border-dashed border-slate-300 px-5 py-10 text-center">
+                    <h3 class="font-semibold text-slate-800">Belum ada album</h3>
+                    <p class="mt-2 text-sm text-slate-500">
+                        Album dokumentasi dapat dibuat oleh pengelola kegiatan.
+                    </p>
+                </div>
+            @endforelse
+        </div>
+    </section>
+
     @can('update', $event)
         <section class="rounded-2xl border border-slate-200 bg-white p-6 shadow-sm sm:p-7">
             <div class="mb-5">

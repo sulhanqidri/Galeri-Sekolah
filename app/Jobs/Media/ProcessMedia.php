@@ -1,0 +1,610 @@
+<?php
+
+namespace App\Jobs\Media;
+
+use App\Models\Media;
+use App\Models\MediaEvent;
+use App\Models\MediaUploadReservation;
+use App\Services\Media\MediaStorageQuotaService;
+use Illuminate\Bus\Queueable;
+use Illuminate\Contracts\Queue\ShouldQueue;
+use Illuminate\Foundation\Bus\Dispatchable;
+use Illuminate\Queue\InteractsWithQueue;
+use Illuminate\Queue\SerializesModels;
+use Illuminate\Support\Facades\DB;
+use Illuminate\Support\Facades\Log;
+use Illuminate\Support\Facades\Storage;
+use Symfony\Component\Process\Process;
+use Throwable;
+use RuntimeException;
+use JsonException;
+
+final class ProcessMedia implements ShouldQueue
+{
+    use Dispatchable;
+    use InteractsWithQueue;
+    use Queueable;
+    use SerializesModels;
+
+    public int $tries = 2;
+
+    public int $timeout = 540;
+
+    public array $backoff = [30, 120];
+
+    public function __construct(
+        public readonly int $mediaId
+    ) {
+        $this->onConnection('media');
+        $this->onQueue('media');
+    }
+
+    public function handle(MediaStorageQuotaService $quotas): void
+    {
+        $media = Media::query()->findOrFail($this->mediaId);
+
+        if (in_array($media->processing_status, ['ready', 'failed'], true)) {
+            return;
+        }
+
+        $reservation = MediaUploadReservation::query()
+            ->where('media_id', $media->getKey())
+            ->firstOrFail();
+
+        if ($reservation->status !== 'processing') {
+            throw new RuntimeException(
+                'Media upload reservation is not in processing state.'
+            );
+        }
+
+        if (! $this->claimForProcessing()) {
+            return;
+        }
+
+        $disk = Storage::disk($media->original_disk);
+
+        $originalPath = $media->original_path;
+        $finalDirectory = 'media/derived/'.$media->public_id;
+        $workDirectory = 'media/work/'.$media->public_id;
+
+        if (! $disk->exists($originalPath)) {
+            throw new RuntimeException('Original media file is missing.');
+        }
+
+        // Start each attempt with a clean working and output directory.
+        $disk->deleteDirectory($workDirectory);
+        $disk->deleteDirectory($finalDirectory);
+
+        $disk->makeDirectory($workDirectory);
+
+        try {
+            $source = $disk->path($originalPath);
+            $workRoot = $disk->path($workDirectory);
+            $finalRoot = $disk->path($finalDirectory);
+
+            $result = $media->media_type === 'image'
+                ? $this->processImage($media, $source, $workRoot)
+                : $this->processVideo($media, $source, $workRoot);
+
+            $disk->makeDirectory($finalDirectory);
+
+            $finalFiles = [];
+
+            foreach ($result['files'] as $name => $relativeFile) {
+                $target = $finalDirectory.'/'.$name;
+
+                if (! $disk->move($relativeFile, $target)) {
+                    throw new RuntimeException(
+                        'Could not move processed media to its final location.'
+                    );
+                }
+
+                $finalFiles[$name] = $target;
+            }
+
+            $derivedBytes = 0;
+
+            foreach ($finalFiles as $relativeFile) {
+                $derivedBytes += (int) $disk->size($relativeFile);
+            }
+
+            if ($derivedBytes <= 0) {
+                throw new RuntimeException('Media processor produced empty output.');
+            }
+
+            $this->finalizeSuccess(
+                $media,
+                $result,
+                $finalFiles,
+                $derivedBytes,
+                $quotas
+            );
+        } finally {
+            // Temporary files are never public and are not retained after an attempt.
+            $disk->deleteDirectory($workDirectory);
+        }
+    }
+
+    private function claimForProcessing(): bool
+    {
+        return DB::transaction(function (): bool {
+            $media = Media::query()
+                ->whereKey($this->mediaId)
+                ->lockForUpdate()
+                ->firstOrFail();
+
+            if (in_array($media->processing_status, ['ready', 'failed'], true)) {
+                return false;
+            }
+
+            $queueAttempt = max(1, $this->attempts());
+
+            // Prevent duplicate dispatches from processing the same media
+            // during the same queue attempt. A later retry may continue.
+            if (
+                $media->processing_status === 'processing'
+                && (int) $media->processing_attempts >= $queueAttempt
+            ) {
+                return false;
+            }
+
+            $previous = $media->processing_status;
+
+            $media->fill([
+                'processing_status' => 'processing',
+                'processing_attempts' => (int) $media->processing_attempts + 1,
+                'processing_error_code' => null,
+            ])->save();
+
+            MediaEvent::query()->create([
+                'media_id' => $media->getKey(),
+                'actor_user_id' => null,
+                'event_type' => 'processing_started',
+                'from_processing_status' => $previous,
+                'to_processing_status' => 'processing',
+                'details' => [
+                    'attempt' => $queueAttempt,
+                ],
+            ]);
+
+            return true;
+        }, 3);
+    }
+
+    /**
+     * @return array{
+     *     files: array<string,string>,
+     *     width:int,
+     *     height:int,
+     *     duration:int|null,
+     *     web_mime:string,
+     *     thumbnail:string|null,
+     *     poster:string|null
+     * }
+     */
+    private function processImage(
+        Media $media,
+        string $source,
+        string $workRoot
+    ): array {
+        $finfo = new \finfo(FILEINFO_MIME_TYPE);
+        $actualMime = $finfo->file($source);
+
+        if ($actualMime !== $media->original_mime_type) {
+            throw new RuntimeException('Image MIME type does not match stored metadata.');
+        }
+
+        $normalized = $workRoot.'/normalized.v';
+        $web = $workRoot.'/image.webp';
+        $thumbnail = $workRoot.'/thumbnail.webp';
+
+        $this->run(
+            ['vips', 'autorot', $source, $normalized],
+            180
+        );
+
+        $width = (int) $this->run(
+            ['vipsheader', '-f', 'width', $normalized],
+            30
+        );
+
+        $height = (int) $this->run(
+            ['vipsheader', '-f', 'height', $normalized],
+            30
+        );
+
+        $pixels = $width * $height;
+        $maximumPixels = (int) config('media.max_image_pixels', 40000000);
+
+        if (
+            $width <= 0
+            || $height <= 0
+            || $pixels > $maximumPixels
+        ) {
+            throw new RuntimeException('Image dimensions exceed processing limits.');
+        }
+
+        $this->run(
+            [
+                'vips', 'thumbnail',
+                $normalized,
+                $web.'[Q=82]',
+                '1920',
+                '--height',
+                '1920',
+                '--size',
+                'down',
+            ],
+            180
+        );
+
+        $this->run(
+            [
+                'vips', 'thumbnail',
+                $normalized,
+                $thumbnail.'[Q=78]',
+                '480',
+                '--height',
+                '480',
+                '--size',
+                'down',
+            ],
+            180
+        );
+
+        if (! is_file($web) || ! is_file($thumbnail)) {
+            throw new RuntimeException('Image derivatives were not generated.');
+        }
+
+        return [
+            'files' => [
+                'image.webp' => $web,
+                'thumbnail.webp' => $thumbnail,
+            ],
+            'width' => $width,
+            'height' => $height,
+            'duration' => null,
+            'web_mime' => 'image/webp',
+            'thumbnail' => 'thumbnail.webp',
+            'poster' => null,
+        ];
+    }
+
+    /**
+     * @return array{
+     *     files: array<string,string>,
+     *     width:int,
+     *     height:int,
+     *     duration:int,
+     *     web_mime:string,
+     *     thumbnail:null,
+     *     poster:string
+     * }
+     */
+    private function processVideo(
+        Media $media,
+        string $source,
+        string $workRoot
+    ): array {
+        $probeOutput = $this->run(
+            [
+                'ffprobe',
+                '-v', 'error',
+                '-show_entries', 'format=duration:stream=codec_type,width,height',
+                '-of', 'json',
+                $source,
+            ],
+            30
+        );
+
+        try {
+            $probe = json_decode(
+                $probeOutput,
+                true,
+                32,
+                JSON_THROW_ON_ERROR
+            );
+        } catch (JsonException $exception) {
+            throw new RuntimeException(
+                'Video metadata could not be decoded.',
+                previous: $exception
+            );
+        }
+
+        $videoStreams = array_values(array_filter(
+            $probe['streams'] ?? [],
+            static fn (array $stream): bool =>
+                ($stream['codec_type'] ?? null) === 'video'
+        ));
+
+        if ($videoStreams === []) {
+            throw new RuntimeException('No video stream was found.');
+        }
+
+        $stream = $videoStreams[0];
+
+        $width = (int) ($stream['width'] ?? 0);
+        $height = (int) ($stream['height'] ?? 0);
+        $durationSeconds = (float) ($probe['format']['duration'] ?? 0);
+
+        $maximumDuration = (int) config(
+            'media.max_video_duration_seconds',
+            600
+        );
+
+        $maximumPixels = (int) config(
+            'media.max_video_pixels',
+            20000000
+        );
+
+        if (
+            $width <= 0
+            || $height <= 0
+            || ($width * $height) > $maximumPixels
+            || $durationSeconds <= 0
+            || $durationSeconds > $maximumDuration
+            || max($width, $height) > 4096
+        ) {
+            throw new RuntimeException('Video dimensions or duration exceed processing limits.');
+        }
+
+        $video = $workRoot.'/video.mp4';
+        $poster = $workRoot.'/poster.jpg';
+
+        $this->run(
+            [
+                'ffmpeg',
+                '-hide_banner',
+                '-nostdin',
+                '-y',
+                '-i', $source,
+                '-map', '0:v:0',
+                '-map', '0:a:0?',
+                '-sn',
+                '-dn',
+                '-vf', 'scale=1920:1920:force_original_aspect_ratio=decrease:force_divisible_by=2',
+                '-c:v', 'libx264',
+                '-preset', 'veryfast',
+                '-crf', '27',
+                '-pix_fmt', 'yuv420p',
+                '-c:a', 'aac',
+                '-b:a', '128k',
+                '-movflags', '+faststart',
+                '-t', (string) $maximumDuration,
+                $video,
+            ],
+            420
+        );
+
+        $seek = min(2.0, max(0.1, $durationSeconds / 10));
+
+        $this->run(
+            [
+                'ffmpeg',
+                '-hide_banner',
+                '-nostdin',
+                '-y',
+                '-ss', (string) $seek,
+                '-i', $source,
+                '-map', '0:v:0',
+                '-frames:v', '1',
+                '-vf', 'scale=640:640:force_original_aspect_ratio=decrease:force_divisible_by=2',
+                '-q:v', '3',
+                $poster,
+            ],
+            60
+        );
+
+        if (! is_file($video) || ! is_file($poster)) {
+            throw new RuntimeException('Video derivatives were not generated.');
+        }
+
+        return [
+            'files' => [
+                'video.mp4' => $video,
+                'poster.jpg' => $poster,
+            ],
+            'width' => $width,
+            'height' => $height,
+            'duration' => (int) round($durationSeconds * 1000),
+            'web_mime' => 'video/mp4',
+            'thumbnail' => null,
+            'poster' => 'poster.jpg',
+        ];
+    }
+
+    private function run(array $command, int $timeout): string
+    {
+        $process = new Process($command);
+        $process->setTimeout($timeout);
+        $process->run();
+
+        if (! $process->isSuccessful()) {
+            $error = trim($process->getErrorOutput());
+
+            throw new RuntimeException(
+                'Media command failed: '.implode(' ', array_slice($command, 0, 2))
+                .' (exit '.$process->getExitCode().'): '
+                .mb_substr($error, 0, 1000)
+            );
+        }
+
+        return trim($process->getOutput());
+    }
+
+    private function finalizeSuccess(
+        Media $media,
+        array $result,
+        array $finalFiles,
+        int $derivedBytes,
+        MediaStorageQuotaService $quotas
+    ): void {
+        DB::transaction(function () use (
+            $media,
+            $result,
+            $finalFiles,
+            $derivedBytes,
+            $quotas
+        ): void {
+            $reservation = MediaUploadReservation::query()
+                ->where('media_id', $media->getKey())
+                ->firstOrFail();
+
+            $quotas->commit(
+                $reservation,
+                (int) $media->original_size_bytes + $derivedBytes
+            );
+
+            $lockedMedia = Media::query()
+                ->whereKey($media->getKey())
+                ->lockForUpdate()
+                ->firstOrFail();
+
+            if ($lockedMedia->processing_status === 'ready') {
+                return;
+            }
+
+            $base = 'media/derived/'.$lockedMedia->public_id;
+
+            $lockedMedia->fill([
+                'processing_status' => 'ready',
+                'processing_error_code' => null,
+                'width' => $result['width'],
+                'height' => $result['height'],
+                'duration_milliseconds' => $result['duration'],
+                'web_disk' => 'local',
+                'web_path' => $finalFiles[
+                    $lockedMedia->media_type === 'image'
+                        ? 'image.webp'
+                        : 'video.mp4'
+                ],
+                'web_mime_type' => $result['web_mime'],
+                'thumbnail_disk' => $result['thumbnail'] !== null ? 'local' : null,
+                'thumbnail_path' => $result['thumbnail'] !== null
+                    ? $finalFiles['thumbnail.webp']
+                    : null,
+                'poster_disk' => $result['poster'] !== null ? 'local' : null,
+                'poster_path' => $result['poster'] !== null
+                    ? $finalFiles['poster.jpg']
+                    : null,
+                'derived_size_bytes' => $derivedBytes,
+                'processed_at' => now(),
+            ])->save();
+
+            MediaEvent::query()->create([
+                'media_id' => $lockedMedia->getKey(),
+                'actor_user_id' => null,
+                'event_type' => 'processing_completed',
+                'from_processing_status' => 'processing',
+                'to_processing_status' => 'ready',
+                'details' => [
+                    'derived_size_bytes' => $derivedBytes,
+                    'output_directory' => $base,
+                ],
+            ]);
+        }, 3);
+    }
+
+    public function failed(?Throwable $exception): void
+    {
+        try {
+            $media = Media::query()->find($this->mediaId);
+
+            if ($media === null) {
+                return;
+            }
+
+            if (in_array($media->processing_status, ['ready', 'failed'], true)) {
+                return;
+            }
+
+            $reservation = MediaUploadReservation::query()
+                ->where('media_id', $media->getKey())
+                ->first();
+
+            if ($reservation === null) {
+                Log::critical('Failed media job has no upload reservation.', [
+                    'media_id' => $media->getKey(),
+                ]);
+
+                return;
+            }
+
+            $disk = Storage::disk($media->original_disk);
+
+            $workDirectory = 'media/work/'.$media->public_id;
+            $finalDirectory = 'media/derived/'.$media->public_id;
+
+            $disk->deleteDirectory($workDirectory);
+            $disk->deleteDirectory($finalDirectory);
+
+            $retainedDerivedBytes = 0;
+
+            foreach ($disk->allFiles($finalDirectory) as $path) {
+                $retainedDerivedBytes += (int) $disk->size($path);
+            }
+
+            $originalBytes = $disk->exists($media->original_path)
+                ? (int) $disk->size($media->original_path)
+                : 0;
+
+            $actualBytes = $originalBytes + $retainedDerivedBytes;
+
+            $quotas = app(MediaStorageQuotaService::class);
+
+            DB::transaction(function () use (
+                $media,
+                $reservation,
+                $quotas,
+                $actualBytes,
+                $retainedDerivedBytes
+            ): void {
+                $quotas->finalizeProcessingFailure(
+                    $reservation,
+                    $actualBytes,
+                    'processing_failed'
+                );
+
+                $lockedMedia = Media::query()
+                    ->whereKey($media->getKey())
+                    ->lockForUpdate()
+                    ->firstOrFail();
+
+                if ($lockedMedia->processing_status === 'ready') {
+                    return;
+                }
+
+                $lockedMedia->fill([
+                    'processing_status' => 'failed',
+                    'processing_error_code' => 'processing_failed',
+                    'derived_size_bytes' => $retainedDerivedBytes,
+                ])->save();
+
+                MediaEvent::query()->create([
+                    'media_id' => $lockedMedia->getKey(),
+                    'actor_user_id' => null,
+                    'event_type' => 'processing_failed',
+                    'from_processing_status' => 'processing',
+                    'to_processing_status' => 'failed',
+                    'reason_code' => 'processing_failed',
+                    'details' => [
+                        'original_retained_bytes' => $actualBytes - $retainedDerivedBytes,
+                        'derived_retained_bytes' => $retainedDerivedBytes,
+                    ],
+                ]);
+            }, 3);
+
+            Log::error('Media processing exhausted its queue attempts.', [
+                'media_id' => $media->getKey(),
+                'exception' => $exception?->getMessage(),
+            ]);
+        } catch (Throwable $failureException) {
+            // Keep the reservation intact if cleanup or accounting fails.
+            // This is conservative: it avoids making retained files unaccounted.
+            Log::critical('Could not finalize failed media processing.', [
+                'media_id' => $this->mediaId,
+                'exception' => $failureException->getMessage(),
+            ]);
+        }
+    }
+}

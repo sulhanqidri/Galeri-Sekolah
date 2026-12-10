@@ -99,6 +99,7 @@ class EventController extends Controller
             'memberships as active_members_count' => fn ($builder) => $builder
                 ->where('status', 'active'),
         ]);
+        $event->load(['albums.createdBy']);
 
         $canManageMembers = Gate::allows('manageMembers', $event);
         $isAdministrator = $request->user()->can(PermissionNames::EVENTS_CREATE);

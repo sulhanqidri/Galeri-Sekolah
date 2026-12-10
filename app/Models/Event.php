@@ -56,6 +56,11 @@ class Event extends Model
         return $this->hasMany(EventMembership::class);
     }
 
+    public function albums(): HasMany
+    {
+        return $this->hasMany(Album::class)->orderByDesc('created_at');
+    }
+
     public function activeMemberships(): HasMany
     {
         return $this->memberships()->where('status', 'active');
