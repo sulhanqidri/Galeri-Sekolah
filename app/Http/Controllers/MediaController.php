@@ -17,7 +17,7 @@ use Symfony\Component\HttpFoundation\BinaryFileResponse;
 
 class MediaController extends Controller
 {
-    private const MAX_BATCH_FILES = 5;
+    private const MAX_BATCH_FILES = 10;
 
     private const MAX_BATCH_BYTES = 100 * 1024 * 1024;
 
