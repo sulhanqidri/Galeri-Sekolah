@@ -22,13 +22,23 @@ final class PublicGalleryController extends Controller
                     ->whereHas('media', fn (Builder $media) => $this->publishedMedia($media));
             })
             ->with([
-                // Eloquent passes the HasMany relation to eager-load callbacks,
-                // not an Eloquent Builder instance.
                 'albums' => function ($query): void {
                     $query->whereIn('status', ['open', 'closed'])
                         ->whereHas('media', fn (Builder $media) => $this->publishedMedia($media))
                         ->withCount([
                             'media as public_media_count' => fn (Builder $media) => $this->publishedMedia($media),
+                        ])
+                        ->with([
+                            'media' => function ($media): void {
+                                $media->reorder()
+                                    ->where('media_type', 'image')
+                                    ->where('processing_status', 'ready')
+                                    ->where('moderation_status', 'approved')
+                                    ->where('publication_status', 'published')
+                                    ->orderByDesc('published_at')
+                                    ->orderByDesc('created_at')
+                                    ->limit(1);
+                            },
                         ]);
                 },
             ])
@@ -49,6 +59,18 @@ final class PublicGalleryController extends Controller
             ->whereHas('media', fn (Builder $media) => $this->publishedMedia($media))
             ->withCount([
                 'media as public_media_count' => fn (Builder $media) => $this->publishedMedia($media),
+            ])
+            ->with([
+                'media' => function ($media): void {
+                    $media->reorder()
+                        ->where('media_type', 'image')
+                        ->where('processing_status', 'ready')
+                        ->where('moderation_status', 'approved')
+                        ->where('publication_status', 'published')
+                        ->orderByDesc('published_at')
+                        ->orderByDesc('created_at')
+                        ->limit(1);
+                },
             ])
             ->orderByDesc('created_at')
             ->get();
