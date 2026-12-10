@@ -27,8 +27,22 @@ class AccountCsvImportService
     public function import(User $actor, UploadedFile $file): array
     {
         $rows = $this->readAndValidate($file);
+        $contentHash = $this->fingerprint($rows);
 
-        return DB::transaction(function () use ($actor, $rows): array {
+        return DB::transaction(function () use ($actor, $rows, $contentHash): array {
+            $inserted = DB::table('account_import_batches')->insertOrIgnore([
+                'actor_user_id' => $actor->getKey(),
+                'content_hash' => $contentHash,
+                'row_count' => count($rows),
+                'created_at' => now(),
+            ]);
+
+            if ($inserted !== 1) {
+                throw ValidationException::withMessages([
+                    'file' => 'File import ini sudah pernah berhasil diproses. Pengiriman ulang diblokir agar akun tidak terduplikasi. Periksa Manajemen Akun atau unggah file yang berisi akun baru.',
+                ]);
+            }
+
             $created = [];
 
             foreach ($rows as $row) {
@@ -57,6 +71,40 @@ class AccountCsvImportService
 
             return $created;
         }, 3);
+    }
+
+    /**
+     * Create an order-independent fingerprint for a normalized import batch.
+     *
+     * @param  list<array{name: string, email: ?string, account_type: string}>  $rows
+     */
+    private function fingerprint(array $rows): string
+    {
+        $canonicalRows = array_map(static function (array $row): array {
+            $name = preg_replace('/\s+/u', ' ', trim($row['name'])) ?? trim($row['name']);
+
+            return [
+                'name' => mb_strtolower($name),
+                'email' => $row['email'],
+                'account_type' => $row['account_type'],
+            ];
+        }, $rows);
+
+        usort(
+            $canonicalRows,
+            static fn (array $left, array $right): int => strcmp(
+                json_encode($left, JSON_UNESCAPED_UNICODE | JSON_UNESCAPED_SLASHES | JSON_THROW_ON_ERROR),
+                json_encode($right, JSON_UNESCAPED_UNICODE | JSON_UNESCAPED_SLASHES | JSON_THROW_ON_ERROR)
+            )
+        );
+
+        return hash(
+            'sha256',
+            json_encode(
+                $canonicalRows,
+                JSON_UNESCAPED_UNICODE | JSON_UNESCAPED_SLASHES | JSON_THROW_ON_ERROR
+            )
+        );
     }
 
     /**
@@ -117,6 +165,7 @@ class AccountCsvImportService
             $rows = [];
             $errors = [];
             $seenEmails = [];
+            $seenRows = [];
             $line = 1;
 
             while (($fields = fgetcsv($handle, null, $delimiter, '"', '\\')) !== false) {
@@ -153,7 +202,7 @@ class AccountCsvImportService
 
                 $validator = Validator::make($row, [
                     'name' => ['required', 'string', 'max:255'],
-                    'email' => ['nullable', 'email', 'max:255', 'unique:users,email'],
+                    'email' => ['nullable', 'email', 'max:255'],
                     'account_type' => ['required', 'in:teacher,student'],
                 ]);
 
@@ -173,6 +222,19 @@ class AccountCsvImportService
                     $seenEmails[$row['email']] = true;
                 }
 
+                $normalizedName = preg_replace('/\s+/u', ' ', trim($row['name'])) ?? trim($row['name']);
+                $rowFingerprint = hash('sha256', json_encode([
+                    mb_strtolower($normalizedName),
+                    $row['email'],
+                    $row['account_type'],
+                ], JSON_UNESCAPED_UNICODE | JSON_UNESCAPED_SLASHES | JSON_THROW_ON_ERROR));
+
+                if (isset($seenRows[$rowFingerprint])) {
+                    $errors[] = "Baris {$line}: data akun yang sama muncul lebih dari satu kali dalam file.";
+                    continue;
+                }
+
+                $seenRows[$rowFingerprint] = true;
                 $rows[] = $row;
 
                 if (count($rows) > self::MAX_ROWS) {
