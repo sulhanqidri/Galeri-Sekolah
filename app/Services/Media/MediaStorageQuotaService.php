@@ -245,6 +245,86 @@ final class MediaStorageQuotaService
     }
 
     /**
+     * Expire an abandoned reservation after its grace period.
+     *
+     * The original file is removed while the reservation and global quota rows
+     * are locked, so markProcessing() cannot commit the same reservation in
+     * parallel with this cleanup.
+     */
+    public function expireReservation(
+        MediaUploadReservation $reservation,
+        \DateTimeInterface $expiredBefore
+    ): bool {
+        return DB::transaction(function () use (
+            $reservation,
+            $expiredBefore
+        ): bool {
+            $quota = MediaStorageQuota::query()
+                ->where('scope_key', 'application')
+                ->lockForUpdate()
+                ->firstOrFail();
+
+            $locked = MediaUploadReservation::query()
+                ->whereKey($reservation->getKey())
+                ->lockForUpdate()
+                ->firstOrFail();
+
+            if (
+                $locked->status !== 'reserved'
+                || $locked->expires_at === null
+                || $locked->expires_at->greaterThan($expiredBefore)
+            ) {
+                return false;
+            }
+
+            if ($locked->original_path !== null) {
+                $path = $locked->original_path;
+
+                if (
+                    ! str_starts_with($path, 'media/originals/')
+                    || str_starts_with($path, '/')
+                    || str_contains($path, '..')
+                    || str_contains($path, '\\')
+                ) {
+                    throw new LogicException(
+                        'Invalid original path on expired media reservation.'
+                    );
+                }
+
+                $disk = Storage::disk('local');
+
+                if ($disk->exists($path)) {
+                    $disk->delete($path);
+
+                    if ($disk->exists($path)) {
+                        throw new LogicException(
+                            'Could not remove original file for expired reservation.'
+                        );
+                    }
+                }
+            }
+
+            if ($quota->reserved_bytes < $locked->reserved_bytes) {
+                throw new LogicException(
+                    'Storage quota reservation accounting is inconsistent.'
+                );
+            }
+
+            $quota->reserved_bytes -= $locked->reserved_bytes;
+            $quota->save();
+
+            $locked->fill([
+                'status' => 'expired',
+                'expires_at' => null,
+                'finalized_at' => now(),
+                'release_reason_code' => 'reservation_expired',
+            ])->save();
+
+            return true;
+        }, 3);
+    }
+
+    /**
      * Finalize a terminal processing failure.
      *
      * Only bytes that still exist on disk are charged to used storage.
