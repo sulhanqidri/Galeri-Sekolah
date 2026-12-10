@@ -24,12 +24,12 @@
                 <div>
                     <h2 class="text-lg font-bold text-slate-900">Template Import Akun</h2>
                     <p class="mt-2 max-w-3xl text-sm leading-6 text-slate-500">
-                        Unduh template Excel, isi data Guru, Siswa, dan Staff, lalu simpan sebagai berkas .xlsx.
-                        Jangan mengubah nama kolom pada baris header.
+                        Unduh template CSV yang dapat dibuka dengan Microsoft Excel atau LibreOffice.
+                        Pertahankan nama dan urutan kolom pada baris header.
                     </p>
                 </div>
                 <span class="rounded-full bg-indigo-50 px-3 py-1.5 text-xs font-semibold text-indigo-700">
-                    Format XLSX
+                    CSV · Excel-compatible
                 </span>
             </div>
 
@@ -38,27 +38,27 @@
                 <svg class="h-5 w-5" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8">
                     <path stroke-linecap="round" stroke-linejoin="round" d="M12 3v12m0 0 4-4m-4 4-4-4M4 17v3h16v-3"/>
                 </svg>
-                Unduh Template Excel
+                Unduh Template CSV
             </a>
         </div>
 
         <div class="grid gap-4 p-6 sm:grid-cols-3 sm:p-7">
             <article class="rounded-xl border border-slate-200 bg-slate-50 p-4">
-                <h3 class="text-sm font-bold text-slate-900">Sheet Import Akun</h3>
+                <h3 class="text-sm font-bold text-slate-900">Kolom name</h3>
                 <p class="mt-2 text-sm leading-6 text-slate-600">
-                    Isi nama lengkap, email (opsional), dan jenis akun pada baris data setelah header.
+                    Nama lengkap Guru, Staff, atau Siswa. Kolom ini wajib diisi.
                 </p>
             </article>
             <article class="rounded-xl border border-slate-200 bg-slate-50 p-4">
-                <h3 class="text-sm font-bold text-slate-900">Sheet Panduan</h3>
+                <h3 class="text-sm font-bold text-slate-900">Kolom email</h3>
                 <p class="mt-2 text-sm leading-6 text-slate-600">
-                    Berisi aturan pengisian, nilai kolom, serta hal yang perlu diperhatikan sebelum import.
+                    Email pengguna. Boleh dikosongkan bila pengguna tidak memiliki email.
                 </p>
             </article>
             <article class="rounded-xl border border-slate-200 bg-slate-50 p-4">
-                <h3 class="text-sm font-bold text-slate-900">Sheet Referensi</h3>
+                <h3 class="text-sm font-bold text-slate-900">Kolom account_type</h3>
                 <p class="mt-2 text-sm leading-6 text-slate-600">
-                    Daftar jenis akun: teacher, student, dan staff beserta status dukungannya.
+                    Gunakan nilai teacher, student, atau staff. Role Staff belum tersedia untuk proses import aplikasi.
                 </p>
             </article>
         </div>
@@ -67,9 +67,9 @@
     <section class="rounded-2xl border border-amber-200 bg-amber-50 p-5 sm:p-6">
         <h2 class="text-sm font-bold text-amber-900">Catatan kesiapan import</h2>
         <p class="mt-2 text-sm leading-6 text-amber-800">
-            Saat ini halaman ini menyediakan template untuk persiapan data. Proses unggah dan pembuatan akun massal belum diaktifkan.
-            Role Staff juga belum tersedia pada sistem saat ini, sehingga baris dengan account_type staff belum dapat diproses.
-            Akun Guru dan Siswa tetap mengikuti alur aktivasi dan verifikasi identitas sekolah.
+            Halaman ini saat ini menyediakan template untuk persiapan data. Proses unggah dan pembuatan akun massal belum diaktifkan.
+            Role Staff belum tersedia pada sistem, sehingga baris dengan account_type staff belum dapat diproses.
+            Akun Guru dan Siswa tetap harus mengikuti alur aktivasi dan verifikasi identitas sekolah.
         </p>
     </section>
 </div>
