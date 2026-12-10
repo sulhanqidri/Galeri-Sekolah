@@ -22,7 +22,8 @@ class EventPolicy
     public function view(User $user, Event $event): bool
     {
         if (
-            $user->can(PermissionNames::MEDIA_REVIEW)
+            $user->can(PermissionNames::EVENTS_CREATE)
+            || $user->can(PermissionNames::MEDIA_REVIEW)
             || $user->can(PermissionNames::MEDIA_APPROVE)
             || $user->can(PermissionNames::MEDIA_REJECT)
         ) {
