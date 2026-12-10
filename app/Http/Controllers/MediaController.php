@@ -5,13 +5,13 @@ namespace App\Http\Controllers;
 use App\Models\Album;
 use App\Models\Event;
 use App\Models\Media;
+use App\Services\Media\MediaModerationService;
 use App\Services\Media\MediaUploadService;
-use App\Support\Access\PermissionNames;
-use App\Support\Access\RoleNames;
 use Illuminate\Http\RedirectResponse;
 use Illuminate\Http\Request;
 use Illuminate\Support\Facades\Gate;
 use Illuminate\Support\Facades\Storage;
+use Illuminate\Validation\Rule;
 use Symfony\Component\HttpFoundation\BinaryFileResponse;
 
 class MediaController extends Controller
@@ -45,6 +45,40 @@ class MediaController extends Controller
             );
     }
 
+    public function review(
+        Request $request,
+        Event $event,
+        Album $album,
+        Media $media,
+        MediaModerationService $moderation
+    ): RedirectResponse {
+        abort_unless(
+            (int) $album->event_id === (int) $event->getKey()
+            && (int) $media->album_id === (int) $album->getKey(),
+            404
+        );
+
+        Gate::authorize('view', $event);
+
+        $validated = $request->validate([
+            'decision' => ['required', Rule::in(['approved', 'rejected'])],
+        ]);
+
+        $moderation->decide(
+            $request->user(),
+            $media,
+            $validated['decision']
+        );
+
+        return to_route('events.albums.show', [$event, $album])
+            ->with(
+                'status',
+                $validated['decision'] === 'approved'
+                    ? 'Media disetujui dan dipublikasikan setelah pemrosesan selesai.'
+                    : 'Media ditolak dan tidak akan ditampilkan pada galeri.'
+            );
+    }
+
     public function file(
         Request $request,
         Event $event,
@@ -61,10 +95,7 @@ class MediaController extends Controller
         Gate::authorize('view', $event);
 
         $viewer = $request->user();
-        $canReviewAll = $viewer->hasRole(RoleNames::SUPER_ADMIN)
-            || $viewer->can(PermissionNames::MEDIA_REVIEW)
-            || $viewer->can(PermissionNames::MEDIA_APPROVE)
-            || $viewer->can(PermissionNames::MEDIA_REJECT);
+        $canReviewAll = Gate::forUser($viewer)->allows('review', $media);
 
         abort_unless(
             $media->publication_status === 'published'
