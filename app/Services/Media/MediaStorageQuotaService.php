@@ -398,6 +398,136 @@ final class MediaStorageQuotaService
     }
 
     /**
+     * Restore a failed media reservation so the original upload can be
+     * processed again after a processor or filesystem fix.
+     *
+     * The failed-attempt finalizer previously moved the original bytes into
+     * used_bytes and marked the reservation committed. This reverses that
+     * accounting and reserves the original plus its derivative allowance.
+     */
+    public function reopenFailedReservationForRetry(
+        MediaUploadReservation $reservation,
+        Media $media
+    ): void {
+        DB::transaction(function () use ($reservation, $media): void {
+            $quota = MediaStorageQuota::query()
+                ->where('scope_key', 'application')
+                ->lockForUpdate()
+                ->firstOrFail();
+
+            $lockedReservation = MediaUploadReservation::query()
+                ->whereKey($reservation->getKey())
+                ->lockForUpdate()
+                ->firstOrFail();
+
+            $lockedMedia = Media::query()
+                ->whereKey($media->getKey())
+                ->lockForUpdate()
+                ->firstOrFail();
+
+            if (
+                $lockedMedia->processing_status !== 'failed'
+                || $lockedReservation->status !== 'committed'
+                || (int) $lockedReservation->media_id !== (int) $lockedMedia->getKey()
+                || (int) $lockedReservation->uploaded_by_user_id !== (int) $lockedMedia->uploaded_by_user_id
+                || (int) $lockedReservation->album_id !== (int) $lockedMedia->album_id
+                || $lockedReservation->original_path !== $lockedMedia->original_path
+            ) {
+                throw new LogicException(
+                    'Only a failed media item with its matching committed reservation can be retried.'
+                );
+            }
+
+            if (
+                $lockedMedia->original_disk !== 'local'
+                || ! str_starts_with($lockedMedia->original_path, 'media/originals/')
+                || str_starts_with($lockedMedia->original_path, '/')
+                || str_contains($lockedMedia->original_path, '..')
+                || str_contains($lockedMedia->original_path, '\\')
+            ) {
+                throw new LogicException('Failed media original path is not a valid private path.');
+            }
+
+            $disk = Storage::disk($lockedMedia->original_disk);
+
+            if (
+                ! $disk->exists($lockedMedia->original_path)
+                || (int) $disk->size($lockedMedia->original_path)
+                    !== (int) $lockedMedia->original_size_bytes
+            ) {
+                throw new LogicException(
+                    'The original media file is missing or its size has changed; retry was not started.'
+                );
+            }
+
+            $originalBytes = (int) $lockedMedia->original_size_bytes;
+
+            if (
+                $lockedReservation->reserved_bytes < $originalBytes
+                || $quota->used_bytes < $originalBytes
+            ) {
+                throw new LogicException(
+                    'Storage quota accounting cannot safely restore this media reservation.'
+                );
+            }
+
+            $usedAfterRelease = $quota->used_bytes - $originalBytes;
+            $availableAfterRelease = $quota->quota_bytes
+                - $usedAfterRelease
+                - $quota->reserved_bytes;
+
+            if ($lockedReservation->reserved_bytes > $availableAfterRelease) {
+                throw ValidationException::withMessages([
+                    'storage' => 'Kuota penyimpanan tidak cukup untuk memproses ulang media ini.',
+                ]);
+            }
+
+            $quota->used_bytes = $usedAfterRelease;
+            $quota->reserved_bytes += $lockedReservation->reserved_bytes;
+            $quota->save();
+
+            $lockedReservation->fill([
+                'status' => 'processing',
+                'expires_at' => null,
+                'finalized_at' => null,
+                'release_reason_code' => null,
+            ])->save();
+
+            $lockedMedia->fill([
+                'processing_status' => 'pending',
+                'processing_error_code' => null,
+                'processing_attempts' => 0,
+                'width' => null,
+                'height' => null,
+                'duration_milliseconds' => null,
+                'web_disk' => null,
+                'web_path' => null,
+                'web_mime_type' => null,
+                'thumbnail_disk' => null,
+                'thumbnail_path' => null,
+                'poster_disk' => null,
+                'poster_path' => null,
+                'derived_size_bytes' => 0,
+                'processed_at' => null,
+            ])->save();
+
+            MediaEvent::query()->create([
+                'media_id' => $lockedMedia->getKey(),
+                'actor_user_id' => null,
+                'event_type' => 'processing_started',
+                'from_processing_status' => 'failed',
+                'to_processing_status' => 'pending',
+                'reason_code' => 'manual_retry_after_processor_fix',
+                'details' => [
+                    'manual_retry_requested' => true,
+                    'quota_reservation_restored_bytes' => $lockedReservation->reserved_bytes,
+                ],
+                'created_at' => now(),
+            ]);
+        }, 3);
+    }
+
+    /**
      * Convert a processing reservation into actual stored usage.
      *
      * The actual byte count includes original and all retained derivatives.
