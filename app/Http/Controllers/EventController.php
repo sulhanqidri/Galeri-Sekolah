@@ -85,7 +85,7 @@ class EventController extends Controller
             }],
             'visibility' => ['nullable', Rule::in(['internal', 'public'])],
             'manager_public_id' => [
-                'required',
+                'nullable',
                 'string',
                 'size:26',
                 Rule::exists('users', 'public_id'),
