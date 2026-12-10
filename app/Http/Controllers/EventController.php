@@ -28,7 +28,14 @@ class EventController extends Controller
                     ->where('status', 'active'),
             ]);
 
-        if (! $request->user()->can(PermissionNames::EVENTS_CREATE)) {
+        $canReviewMedia = $request->user()->can(PermissionNames::MEDIA_REVIEW)
+            || $request->user()->can(PermissionNames::MEDIA_APPROVE)
+            || $request->user()->can(PermissionNames::MEDIA_REJECT);
+
+        if (
+            ! $request->user()->can(PermissionNames::EVENTS_CREATE)
+            && ! $canReviewMedia
+        ) {
             $query->whereHas('memberships', function ($builder) use ($request): void {
                 $builder->where('user_id', $request->user()->getKey())
                     ->where('status', 'active');
