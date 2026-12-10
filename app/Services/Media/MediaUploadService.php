@@ -4,7 +4,9 @@ namespace App\Services\Media;
 
 use App\Models\Album;
 use App\Models\Event;
+use App\Models\EventMembership;
 use App\Models\Media;
+use App\Models\MediaEvent;
 use App\Models\MediaUploadReservation;
 use App\Jobs\Media\ProcessMedia;
 use App\Models\User;
@@ -160,6 +162,23 @@ final class MediaUploadService
                     [Media::class, $lockedAlbum, $lockedEvent]
                 );
 
+                $isSuperAdmin = $lockedActor->hasRole(RoleNames::SUPER_ADMIN);
+                $managerMembership = null;
+
+                if (! $isSuperAdmin && $lockedActor->hasRole(RoleNames::TEACHER)) {
+                    $managerMembership = EventMembership::query()
+                        ->where('event_id', $lockedEvent->getKey())
+                        ->where('user_id', $lockedActor->getKey())
+                        ->where('membership_role', 'manager')
+                        ->where('status', 'active')
+                        ->lockForUpdate()
+                        ->first();
+                }
+
+                $approvalSource = $isSuperAdmin
+                    ? 'super_admin'
+                    : ($managerMembership !== null ? 'event_manager' : null);
+
                 $media = Media::query()->create([
                     'album_id' => $lockedAlbum->getKey(),
                     'uploaded_by_user_id' => $lockedActor->getKey(),
@@ -170,13 +189,32 @@ final class MediaUploadService
                     'original_mime_type' => $mime,
                     'original_size_bytes' => $originalBytes,
                     'processing_status' => 'pending',
-                    'moderation_status' => 'pending',
+                    'moderation_status' => $approvalSource !== null ? 'approved' : 'pending',
                     'publication_status' => 'unpublished',
+                    'reviewed_by_user_id' => $approvalSource !== null
+                        ? $lockedActor->getKey()
+                        : null,
+                    'reviewed_at' => $approvalSource !== null ? now() : null,
                     'derived_size_bytes' => 0,
                     'processing_attempts' => 0,
                 ]);
 
                 $this->quotas->markProcessing($reservation, $media);
+
+                if ($approvalSource !== null) {
+                    MediaEvent::query()->create([
+                        'media_id' => $media->getKey(),
+                        'actor_user_id' => $lockedActor->getKey(),
+                        'event_type' => 'approved',
+                        'from_moderation_status' => 'pending',
+                        'to_moderation_status' => 'approved',
+                        'reason_code' => 'responsible_uploader_auto_approval',
+                        'details' => [
+                            'approval_source' => $approvalSource,
+                        ],
+                        'created_at' => now(),
+                    ]);
+                }
 
                 return $media->fresh([
                     'album',
