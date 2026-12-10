@@ -22,7 +22,9 @@ final class PublicGalleryController extends Controller
                     ->whereHas('media', fn (Builder $media) => $this->publishedMedia($media));
             })
             ->with([
-                'albums' => function (Builder $query): void {
+                // Eloquent passes the HasMany relation to eager-load callbacks,
+                // not an Eloquent Builder instance.
+                'albums' => function ($query): void {
                     $query->whereIn('status', ['open', 'closed'])
                         ->whereHas('media', fn (Builder $media) => $this->publishedMedia($media))
                         ->withCount([
