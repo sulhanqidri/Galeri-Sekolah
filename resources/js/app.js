@@ -185,14 +185,7 @@ const initMediaUploadForm = () => {
             return;
         }
 
-        const combinedFiles = [
-            ...new Map(
-                [...selectedFiles, ...incomingFiles].map((file) => [
-                    [file.name, file.size, file.lastModified, file.type].join(':'),
-                    file,
-                ])
-            ).values(),
-        ];
+        const combinedFiles = [...selectedFiles, ...incomingFiles];
         const combinedBytes = combinedFiles.reduce((total, file) => total + file.size, 0);
 
         if (combinedFiles.length > maxFiles || combinedBytes > maxBytes) {
