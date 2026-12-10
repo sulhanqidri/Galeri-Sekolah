@@ -120,7 +120,7 @@ class AccountAdminController extends Controller
                 'account_type',
                 'activation_token',
                 'token_expires_at',
-            ], ',', '"', '\\');
+            ], ';', '"', '\\');
 
             foreach ($rows as $row) {
                 fputcsv($output, [
@@ -129,7 +129,7 @@ class AccountAdminController extends Controller
                     $row['account_type'],
                     $row['activation_token'],
                     $row['token_expires_at'],
-                ], ',', '"', '\\');
+                ], ';', '"', '\\');
             }
 
             fclose($output);
