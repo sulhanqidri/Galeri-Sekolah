@@ -18,10 +18,7 @@ return new class extends Migration
             $table->unsignedSmallInteger('row_count');
             $table->timestampTz('created_at')->useCurrent();
 
-            $table->primary(
-                ['actor_user_id', 'content_hash'],
-                'account_import_batches_pk'
-            );
+            $table->primary('content_hash', 'account_import_batches_pk');
         });
 
         DB::statement("
