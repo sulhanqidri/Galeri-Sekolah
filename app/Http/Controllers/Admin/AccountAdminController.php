@@ -67,6 +67,31 @@ class AccountAdminController extends Controller
         ]);
     }
 
+    public function import(Request $request): View
+    {
+        $this->authorizePermission($request, PermissionNames::USERS_CREATE);
+
+        return view('admin.accounts.import');
+    }
+
+    public function downloadImportTemplate(Request $request): Response
+    {
+        $this->authorizePermission($request, PermissionNames::USERS_CREATE);
+
+        $path = resource_path('templates/Template_Import_Akun_Galeri_Sekolah.xlsx');
+
+        abort_unless(is_file($path), 404);
+
+        return response()->download(
+            $path,
+            'Template_Import_Akun_Galeri_Sekolah.xlsx',
+            [
+                'Cache-Control' => 'private, no-store',
+                'Pragma' => 'no-cache',
+            ]
+        );
+    }
+
     public function store(
         Request $request,
         AccountProvisioningService $provisioning
