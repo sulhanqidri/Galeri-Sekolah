@@ -225,11 +225,19 @@
                     </p>
                 </div>
 
-                <div class="rounded-xl border border-slate-200 bg-white px-4 py-3">
-                    <p class="text-xs text-slate-500">Login sebagai</p>
-                    <p class="mt-1 text-sm font-semibold text-slate-800">
-                        {{ auth()->user()->username }}
-                    </p>
+                <div class="flex flex-wrap items-center gap-2">
+                    @can('users.create')
+                        <a href="{{ route('admin.accounts.import') }}"
+                           class="rounded-xl bg-indigo-700 px-4 py-3 text-sm font-semibold text-white transition hover:bg-indigo-800">
+                            Import Akun
+                        </a>
+                    @endcan
+                    <div class="rounded-xl border border-slate-200 bg-white px-4 py-3">
+                        <p class="text-xs text-slate-500">Login sebagai</p>
+                        <p class="mt-1 text-sm font-semibold text-slate-800">
+                            {{ auth()->user()->username }}
+                        </p>
+                    </div>
                 </div>
             </section>
 
