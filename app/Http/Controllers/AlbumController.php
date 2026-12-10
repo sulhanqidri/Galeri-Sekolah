@@ -6,6 +6,7 @@ use App\Models\Album;
 use App\Models\Event;
 use App\Models\User;
 use Illuminate\Http\RedirectResponse;
+use Illuminate\View\View;
 use Illuminate\Http\Request;
 use Illuminate\Support\Facades\DB;
 use Illuminate\Support\Facades\Gate;
@@ -14,6 +15,20 @@ use Illuminate\Validation\ValidationException;
 
 class AlbumController extends Controller
 {
+    public function show(Event $event, Album $album): View
+    {
+        abort_unless((int) $album->event_id === (int) $event->getKey(), 404);
+        Gate::authorize('view', $event);
+
+        $album->load(['event', 'createdBy']);
+
+        $mediaItems = $album->media()
+            ->with('uploadedBy')
+            ->paginate(24);
+
+        return view('albums.show', compact('event', 'album', 'mediaItems'));
+    }
+
     public function store(Request $request, Event $event): RedirectResponse
     {
         Gate::authorize('create', [Album::class, $event]);
