@@ -5,6 +5,8 @@ namespace App\Http\Controllers;
 use App\Models\Album;
 use App\Models\Event;
 use App\Models\User;
+use App\Support\Access\PermissionNames;
+use App\Support\Access\RoleNames;
 use Illuminate\Http\RedirectResponse;
 use Illuminate\View\View;
 use Illuminate\Http\Request;
@@ -22,9 +24,22 @@ class AlbumController extends Controller
 
         $album->load(['event', 'createdBy']);
 
-        $mediaItems = $album->media()
-            ->with('uploadedBy')
-            ->paginate(24);
+        $viewer = request()->user();
+        $canReviewAll = $viewer->hasRole(RoleNames::SUPER_ADMIN)
+            || $viewer->can(PermissionNames::MEDIA_REVIEW)
+            || $viewer->can(PermissionNames::MEDIA_APPROVE)
+            || $viewer->can(PermissionNames::MEDIA_REJECT);
+
+        $mediaQuery = $album->media()->with('uploadedBy');
+
+        if (! $canReviewAll) {
+            $mediaQuery->where(function ($query) use ($viewer): void {
+                $query->where('publication_status', 'published')
+                    ->orWhere('uploaded_by_user_id', $viewer->getKey());
+            });
+        }
+
+        $mediaItems = $mediaQuery->paginate(24);
 
         return view('albums.show', compact('event', 'album', 'mediaItems'));
     }
