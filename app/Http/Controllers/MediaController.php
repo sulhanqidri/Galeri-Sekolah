@@ -6,6 +6,7 @@ use App\Models\Album;
 use App\Models\Event;
 use App\Models\Media;
 use App\Services\Media\MediaModerationService;
+use App\Services\Media\MediaDeletionService;
 use App\Services\Media\MediaUploadService;
 use Illuminate\Http\RedirectResponse;
 use Illuminate\Http\Request;
@@ -162,6 +163,32 @@ class MediaController extends Controller
                     ? 'Media disetujui dan dipublikasikan setelah pemrosesan selesai.'
                     : 'Media ditolak dan tidak akan ditampilkan pada galeri.'
             );
+    }
+
+    public function destroy(
+        Request $request,
+        Event $event,
+        Album $album,
+        Media $media,
+        MediaDeletionService $deletions
+    ): RedirectResponse {
+        abort_unless(
+            (int) $album->event_id === (int) $event->getKey()
+            && (int) $media->album_id === (int) $album->getKey(),
+            404
+        );
+
+        Gate::authorize('view', $event);
+
+        $deletions->delete(
+            actor: $request->user(),
+            event: $event,
+            album: $album,
+            media: $media
+        );
+
+        return to_route('events.albums.show', [$event, $album])
+            ->with('status', 'Media berhasil dihapus dan ruang penyimpanannya dikembalikan.');
     }
 
     public function file(
