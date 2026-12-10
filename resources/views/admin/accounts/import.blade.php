@@ -2,7 +2,7 @@
 
 @section('page-title', 'Import Akun')
 @section('page-kicker', 'Manajemen akun')
-@section('page-description', 'Unduh template, siapkan data, lalu unggah CSV untuk membuat akun Guru dan Siswa.')
+@section('page-description', 'Unduh template, isi data Guru dan Siswa, lalu unggah kembali file CSV.')
 
 @section('content')
 <div class="w-full min-w-0 space-y-6">
@@ -24,7 +24,8 @@
                 <div>
                     <h2 class="text-lg font-bold text-slate-900">1. Unduh Template Import Akun</h2>
                     <p class="mt-2 max-w-3xl text-sm leading-6 text-slate-500">
-                        Gunakan template CSV resmi yang dapat dibuka dengan Microsoft Excel atau LibreOffice.
+                        Template memakai pemisah titik koma agar kolom terbuka terpisah saat dibuka di Excel
+                        dengan pengaturan regional Indonesia. Import juga tetap menerima CSV lama yang memakai koma.
                         Jangan mengubah nama maupun urutan kolom pada baris header.
                     </p>
                 </div>
@@ -46,23 +47,45 @@
 
         <div class="grid gap-4 p-6 sm:grid-cols-3 sm:p-7">
             <article class="rounded-xl border border-slate-200 bg-slate-50 p-4">
-                <h3 class="text-sm font-bold text-slate-900">Kolom name</h3>
+                <h3 class="text-sm font-bold text-slate-900">Nama Lengkap <code>(name)</code></h3>
                 <p class="mt-2 text-sm leading-6 text-slate-600">
                     Nama lengkap Guru atau Siswa. Kolom ini wajib diisi, maksimal 255 karakter.
                 </p>
             </article>
             <article class="rounded-xl border border-slate-200 bg-slate-50 p-4">
-                <h3 class="text-sm font-bold text-slate-900">Kolom email</h3>
+                <h3 class="text-sm font-bold text-slate-900">Email <code>(email)</code></h3>
                 <p class="mt-2 text-sm leading-6 text-slate-600">
                     Email harus valid dan belum digunakan. Boleh dikosongkan.
                 </p>
             </article>
             <article class="rounded-xl border border-slate-200 bg-slate-50 p-4">
-                <h3 class="text-sm font-bold text-slate-900">Kolom account_type</h3>
+                <h3 class="text-sm font-bold text-slate-900">Jenis Akun <code>(account_type)</code></h3>
                 <p class="mt-2 text-sm leading-6 text-slate-600">
-                    Isi hanya dengan <code>teacher</code> atau <code>student</code>. Nilai lain akan ditolak.
+                    Isi <code>teacher</code> untuk Guru atau <code>student</code> untuk Siswa. Gunakan
+                    huruf kecil dan jangan mengisi "Guru" atau "Siswa" pada kolom ini.
                 </p>
             </article>
+        </div>
+
+        <div class="mx-6 mb-6 rounded-xl border border-indigo-100 bg-indigo-50/70 p-4 sm:mx-7">
+            <p class="text-sm font-bold text-indigo-950">Contoh pengisian</p>
+            <div class="mt-3 grid gap-3 text-sm sm:grid-cols-3">
+                <div>
+                    <p class="text-xs font-medium text-indigo-700">name</p>
+                    <p class="mt-1 font-semibold text-slate-800">Budi Santoso</p>
+                </div>
+                <div>
+                    <p class="text-xs font-medium text-indigo-700">email</p>
+                    <p class="mt-1 font-semibold text-slate-800">budi@sekolah.sch.id</p>
+                </div>
+                <div>
+                    <p class="text-xs font-medium text-indigo-700">account_type</p>
+                    <p class="mt-1 font-semibold text-slate-800">teacher</p>
+                </div>
+            </div>
+            <p class="mt-3 text-xs leading-5 text-indigo-800">
+                Contoh ini hanya panduan. Baris data yang diunggah harus berisi akun sebenarnya.
+            </p>
         </div>
     </section>
 
@@ -91,7 +114,7 @@
                        required
                        class="block w-full rounded-xl border border-slate-300 bg-white text-sm text-slate-700 file:mr-4 file:rounded-l-xl file:border-0 file:bg-slate-100 file:px-4 file:py-3 file:text-sm file:font-semibold file:text-slate-700 hover:file:bg-slate-200 focus:outline-none focus:ring-4 focus:ring-blue-500/10">
                 <p class="mt-2 text-xs leading-5 text-slate-500">
-                    Format CSV, ukuran maksimal 5 MB, maksimal 100 baris akun per unggahan.
+                    Format CSV, ukuran maksimal 5 MB, maksimal 100 akun. File yang disimpan ulang dari Excel tetap dapat diimpor.
                 </p>
             </div>
 
