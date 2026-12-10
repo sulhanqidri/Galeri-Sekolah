@@ -67,6 +67,7 @@ final class RecoverMedia extends Command
         $requeuedCount = 0;
         $skippedQueuedCount = 0;
         $skippedLeaseCount = 0;
+        $skippedMaxAttemptsCount = 0;
         $errors = 0;
 
         $this->info($apply ? 'Mode: APPLY' : 'Mode: DRY RUN');
@@ -101,12 +102,28 @@ final class RecoverMedia extends Command
             60,
             (int) config('media.processing_lease_seconds', 660)
         );
+        $maximumAttempts = max(
+            1,
+            (int) config('media.max_processing_attempts', 3)
+        );
 
         foreach ($mediaRows as $media) {
             $mediaId = (int) $media->getKey();
 
             if (isset($queuedMediaIds[$mediaId])) {
                 $skippedQueuedCount++;
+
+                continue;
+            }
+
+            if ((int) $media->processing_attempts >= $maximumAttempts) {
+                $skippedMaxAttemptsCount++;
+
+                Log::critical('Media recovery skipped an item at its processing attempt limit.', [
+                    'media_id' => $mediaId,
+                    'processing_attempts' => $media->processing_attempts,
+                    'maximum_attempts' => $maximumAttempts,
+                ]);
 
                 continue;
             }
@@ -164,6 +181,7 @@ final class RecoverMedia extends Command
                 ['Processing jobs dispatched / planned', $requeuedCount],
                 ['Skipped because queue already contains a job', $skippedQueuedCount],
                 ['Skipped because processing lease is active', $skippedLeaseCount],
+                ['Skipped at maximum processing attempts (manual review)', $skippedMaxAttemptsCount],
                 ['Errors', $errors],
             ]
         );
@@ -190,7 +208,11 @@ final class RecoverMedia extends Command
         $table = $connection['table'] ?? 'jobs';
         $queue = $connection['queue'] ?? 'media';
 
-        $payloads = DB::table($table)
+        $databaseConnection = $connection['connection']
+            ?? config('database.default');
+
+        $payloads = DB::connection($databaseConnection)
+            ->table($table)
             ->where('queue', $queue)
             ->where('payload', 'like', '%ProcessMedia%')
             ->pluck('payload');
