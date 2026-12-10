@@ -79,17 +79,18 @@ class AccountAdminController extends Controller
     {
         $this->authorizePermission($request, PermissionNames::USERS_CREATE);
 
-        $path = resource_path('templates/Template_Import_Akun_Galeri_Sekolah.csv');
+        $path = resource_path('templates/Template_Import_Akun_Galeri_Sekolah.xlsx');
 
         abort_unless(is_file($path), 404);
 
         return response()->download(
             $path,
-            'Template_Import_Akun_Galeri_Sekolah.csv',
+            'Template_Import_Akun_Galeri_Sekolah.xlsx',
             [
-                'Content-Type' => 'text/csv; charset=UTF-8',
+                'Content-Type' => 'application/vnd.openxmlformats-officedocument.spreadsheetml.sheet',
                 'Cache-Control' => 'private, no-store',
                 'Pragma' => 'no-cache',
+                'X-Content-Type-Options' => 'nosniff',
             ]
         );
     }
