@@ -3,6 +3,7 @@
 namespace App\Http\Controllers\Admin;
 
 use App\Http\Controllers\Controller;
+use App\Services\AccountCsvImportService;
 use App\Models\User;
 use App\Services\AccountActivationService;
 use App\Services\AccountProvisioningService;
@@ -91,6 +92,60 @@ class AccountAdminController extends Controller
                 'Pragma' => 'no-cache',
             ]
         );
+    }
+
+    public function importCsv(
+        Request $request,
+        AccountCsvImportService $importer
+    ): Response {
+        $this->authorizePermission($request, PermissionNames::USERS_CREATE);
+
+        $validated = $request->validate([
+            'file' => ['required', 'file', 'mimes:csv,txt', 'max:5120'],
+        ]);
+
+        $rows = $importer->import($request->user(), $validated['file']);
+
+        return response()->streamDownload(function () use ($rows): void {
+            $output = fopen('php://output', 'wb');
+
+            if ($output === false) {
+                return;
+            }
+
+            fwrite($output, "\xEF\xBB\xBF");
+            fputcsv($output, [
+                'name',
+                'email',
+                'account_type',
+                'activation_token',
+                'token_expires_at',
+            ], ',', '"', '\\');
+
+            foreach ($rows as $row) {
+                fputcsv($output, [
+                    $this->safeSpreadsheetCell($row['name']),
+                    $this->safeSpreadsheetCell($row['email'] ?? ''),
+                    $row['account_type'],
+                    $row['activation_token'],
+                    $row['token_expires_at'],
+                ], ',', '"', '\\');
+            }
+
+            fclose($output);
+        }, 'Token_Aktivasi_Import_Akun_' . now()->format('Ymd_His') . '.csv', [
+            'Content-Type' => 'text/csv; charset=UTF-8',
+            'Cache-Control' => 'private, no-store',
+            'Pragma' => 'no-cache',
+            'X-Content-Type-Options' => 'nosniff',
+        ]);
+    }
+
+    private function safeSpreadsheetCell(string $value): string
+    {
+        return preg_match('/^[\t\r ]*[=+\-@]/u', $value) === 1
+            ? "'" . $value
+            : $value;
     }
 
     public function store(
