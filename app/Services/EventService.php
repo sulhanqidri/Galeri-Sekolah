@@ -5,6 +5,7 @@ namespace App\Services;
 use App\Models\Event;
 use App\Models\User;
 use App\Support\Access\PermissionNames;
+use App\Support\Access\RoleNames;
 use Illuminate\Support\Facades\DB;
 use Illuminate\Support\Facades\Gate;
 use Illuminate\Validation\ValidationException;
@@ -16,7 +17,7 @@ class EventService
     ) {}
 
     /**
-     * Create a draft event and assign its first active teacher manager atomically.
+     * Create a draft event and optionally assign its first active teacher manager.
      *
      * @param array<string, mixed> $data
      */
@@ -30,15 +31,20 @@ class EventService
 
             Gate::forUser($lockedActor)->authorize('create', Event::class);
 
-            $manager = User::query()
-                ->where('public_id', $data['manager_public_id'] ?? '')
-                ->lockForUpdate()
-                ->first();
+            $manager = null;
+            $managerPublicId = $data['manager_public_id'] ?? null;
 
-            if ($manager === null) {
-                throw ValidationException::withMessages([
-                    'manager_public_id' => 'Pilih guru aktif sebagai pengelola awal.',
-                ]);
+            if (filled($managerPublicId)) {
+                $manager = User::query()
+                    ->where('public_id', $managerPublicId)
+                    ->lockForUpdate()
+                    ->first();
+
+                if ($manager === null) {
+                    throw ValidationException::withMessages([
+                        'manager_public_id' => 'Pilih guru aktif sebagai pengelola awal.',
+                    ]);
+                }
             }
 
             $event = Event::query()->create([
@@ -51,12 +57,14 @@ class EventService
                 'created_by_user_id' => $lockedActor->getKey(),
             ]);
 
-            $this->memberships->assign(
-                $lockedActor,
-                $event,
-                $manager,
-                'manager'
-            );
+            if ($manager !== null) {
+                $this->memberships->assign(
+                    $lockedActor,
+                    $event,
+                    $manager,
+                    'manager'
+                );
+            }
 
             return $event->fresh(['creator', 'memberships.user']);
         });
@@ -92,6 +100,29 @@ class EventService
 
             if (! $isAdministrator && ($data['status'] ?? null) === 'archived') {
                 abort(403);
+            }
+
+            if (
+                $lockedEvent->status !== 'open'
+                && ($data['status'] ?? null) === 'open'
+            ) {
+                $hasActiveTeacherManager = $lockedEvent->memberships()
+                    ->where('membership_role', 'manager')
+                    ->where('status', 'active')
+                    ->whereHas('user', fn ($builder) => $builder
+                        ->where('account_status', 'active')
+                        ->whereHas('roles', fn ($roles) => $roles
+                            ->where('name', RoleNames::TEACHER)
+                            ->where('guard_name', 'web')
+                        )
+                    )
+                    ->exists();
+
+                if (! $hasActiveTeacherManager) {
+                    throw ValidationException::withMessages([
+                        'status' => 'Kegiatan hanya dapat dibuka setelah memiliki setidaknya satu pengelola Guru yang aktif dan terverifikasi.',
+                    ]);
+                }
             }
 
             $lockedEvent->fill($data)->save();
