@@ -13,11 +13,22 @@ class EventPolicy
     public function viewAny(User $user): bool
     {
         return $user->can(PermissionNames::EVENTS_CREATE)
-            || $user->hasAnyRole([RoleNames::TEACHER, RoleNames::STUDENT]);
+            || $user->hasAnyRole([RoleNames::TEACHER, RoleNames::STUDENT])
+            || $user->can(PermissionNames::MEDIA_REVIEW)
+            || $user->can(PermissionNames::MEDIA_APPROVE)
+            || $user->can(PermissionNames::MEDIA_REJECT);
     }
 
     public function view(User $user, Event $event): bool
     {
+        if (
+            $user->can(PermissionNames::MEDIA_REVIEW)
+            || $user->can(PermissionNames::MEDIA_APPROVE)
+            || $user->can(PermissionNames::MEDIA_REJECT)
+        ) {
+            return true;
+        }
+
         return EventMembership::query()
             ->where('event_id', $event->getKey())
             ->where('user_id', $user->getKey())
