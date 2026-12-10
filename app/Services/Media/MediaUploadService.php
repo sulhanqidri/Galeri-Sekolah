@@ -2,6 +2,7 @@
 
 namespace App\Services\Media;
 
+use App\Support\Access\RoleNames;
 use App\Models\Album;
 use App\Models\Event;
 use App\Models\EventMembership;
