@@ -78,15 +78,15 @@ final class MediaUploadService
             ]);
         }
 
-        // Use the generated private storage filename; never persist the client filename.
-        $generatedFilename = basename($originalPath);
-
         $originalPath = sprintf(
             'media/originals/%s/%s.%s',
             now()->format('Y/m'),
             (string) Str::ulid(),
             $definition['extension']
         );
+
+        // Use the generated private storage filename; never persist the client filename.
+        $generatedFilename = basename($originalPath);
 
         $reservation = $this->quotas->reserve(
             actor: $actor,
