@@ -43,6 +43,18 @@
                     Dashboard
                 </a>
 
+                @if (config('events.enabled'))
+                    <a href="{{ route('public.gallery.index') }}"
+                       class="flex items-center gap-3 rounded-xl px-3 py-3 text-sm font-medium text-slate-600 transition hover:bg-slate-50 hover:text-blue-700">
+                        <svg class="h-5 w-5 shrink-0" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8">
+                            <rect x="3" y="3" width="18" height="18" rx="2"/>
+                            <circle cx="8.5" cy="8.5" r="1.5"/>
+                            <path stroke-linecap="round" stroke-linejoin="round" d="m21 15-5-5L5 21"/>
+                        </svg>
+                        Lihat Galeri Publik
+                    </a>
+                @endif
+
                 @can('users.view')
                     <a href="{{ route('admin.accounts.index') }}"
                        @if (request()->routeIs('admin.accounts.*')) aria-current="page" @endif
@@ -133,6 +145,9 @@
 
             <nav class="flex gap-2 overflow-x-auto border-t border-slate-100 px-4 py-3 lg:hidden">
                 <a href="{{ route('dashboard') }}" class="shrink-0 rounded-lg px-3 py-2 text-xs font-semibold {{ request()->routeIs('dashboard') ? 'bg-blue-50 text-blue-700' : 'text-slate-600 hover:bg-slate-100' }}">Dashboard</a>
+                @if (config('events.enabled'))
+                    <a href="{{ route('public.gallery.index') }}" class="shrink-0 rounded-lg px-3 py-2 text-xs font-semibold text-slate-600 hover:bg-slate-100">Galeri Publik</a>
+                @endif
                 @can('users.view')
                     <a href="{{ route('admin.accounts.index') }}" class="shrink-0 rounded-lg px-3 py-2 text-xs font-semibold {{ request()->routeIs('admin.accounts.*') ? 'bg-blue-50 text-blue-700' : 'text-slate-600 hover:bg-slate-100' }}">Manajemen Akun</a>
                     @can('users.create')
