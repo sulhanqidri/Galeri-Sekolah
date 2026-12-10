@@ -19,6 +19,7 @@ return new class extends Migration
             $table->timestampTz('created_at')->useCurrent();
 
             $table->primary('content_hash', 'account_import_batches_pk');
+            $table->index('actor_user_id', 'account_import_batches_actor_idx');
         });
 
         DB::statement("
