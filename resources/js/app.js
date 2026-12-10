@@ -115,6 +115,8 @@ const initMediaUploadForm = () => {
     }
 
     const input = form.querySelector('[data-media-upload-input]');
+    const cameraInput = form.querySelector('[data-media-camera-input]');
+    const cameraTrigger = form.querySelector('[data-media-camera-trigger]');
     const summary = form.querySelector('[data-upload-summary]');
     const submitButton = form.querySelector('[data-upload-submit]');
 
@@ -162,7 +164,67 @@ const initMediaUploadForm = () => {
         submitButton.disabled = files.length === 0 || exceedsCount || exceedsSize;
     };
 
+    const appendCapturedPhotos = () => {
+        if (!cameraInput) {
+            return;
+        }
+
+        const capturedFiles = Array.from(cameraInput.files || []);
+
+        if (capturedFiles.length === 0) {
+            return;
+        }
+
+        const supportedImageTypes = ['image/jpeg', 'image/png', 'image/webp'];
+        const unsupportedFiles = capturedFiles.filter((file) => !supportedImageTypes.includes(file.type));
+
+        if (unsupportedFiles.length > 0) {
+            cameraInput.value = '';
+            updateSummary();
+            summary.textContent += ' · Foto kamera harus berformat JPG, PNG, atau WebP.';
+            summary.classList.remove('text-slate-500');
+            summary.classList.add('text-rose-700');
+            return;
+        }
+
+        const currentFiles = Array.from(input.files || []);
+        const combinedFiles = [...currentFiles, ...capturedFiles];
+        const combinedBytes = combinedFiles.reduce((total, file) => total + file.size, 0);
+
+        if (combinedFiles.length > maxFiles || combinedBytes > maxBytes) {
+            cameraInput.value = '';
+            updateSummary();
+            summary.textContent += combinedFiles.length > maxFiles
+                ? ' · Foto baru tidak ditambahkan karena batas ' + maxFiles + ' file.'
+                : ' · Foto baru tidak ditambahkan karena batas total ' + formatBytes(maxBytes) + '.';
+            summary.classList.remove('text-slate-500');
+            summary.classList.add('text-rose-700');
+            return;
+        }
+
+        try {
+            const transfer = new DataTransfer();
+
+            combinedFiles.forEach((file) => transfer.items.add(file));
+            input.files = transfer.files;
+            updateSummary();
+        } catch (error) {
+            console.error('Unable to add camera capture to upload list.', error);
+            updateSummary();
+            summary.textContent += ' · Browser tidak dapat menambahkan hasil kamera. Gunakan pilihan file sebagai alternatif.';
+            summary.classList.remove('text-slate-500');
+            summary.classList.add('text-rose-700');
+        } finally {
+            cameraInput.value = '';
+        }
+    };
+
     input.addEventListener('change', updateSummary);
+
+    if (cameraTrigger && cameraInput) {
+        cameraTrigger.addEventListener('click', () => cameraInput.click());
+        cameraInput.addEventListener('change', appendCapturedPhotos);
+    }
 
     form.addEventListener('submit', (event) => {
         updateSummary();
