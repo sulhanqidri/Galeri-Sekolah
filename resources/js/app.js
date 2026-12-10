@@ -128,6 +128,7 @@ const initMediaUploadForm = () => {
 
     const maxFiles = Number(form.dataset.maxFiles || 10);
     const maxBytes = Number(form.dataset.maxTotalBytes || 104857600);
+    let selectedFiles = [];
 
     const formatBytes = (bytes) => {
         if (bytes < 1024 * 1024) {
@@ -164,6 +165,64 @@ const initMediaUploadForm = () => {
         submitButton.disabled = files.length === 0 || exceedsCount || exceedsSize;
     };
 
+    const setUploadFiles = (files) => {
+        const transfer = new DataTransfer();
+
+        files.forEach((file) => transfer.items.add(file));
+        input.files = transfer.files;
+        selectedFiles = files;
+        updateSummary();
+    };
+
+    const showUploadWarning = (message) => {
+        summary.textContent += ' · ' + message;
+        summary.classList.remove('text-slate-500');
+        summary.classList.add('text-rose-700');
+    };
+
+    const appendSelectedFiles = (incomingFiles, source) => {
+        if (incomingFiles.length === 0) {
+            return;
+        }
+
+        const combinedFiles = [
+            ...new Map(
+                [...selectedFiles, ...incomingFiles].map((file) => [
+                    [file.name, file.size, file.lastModified, file.type].join(':'),
+                    file,
+                ])
+            ).values(),
+        ];
+        const combinedBytes = combinedFiles.reduce((total, file) => total + file.size, 0);
+
+        if (combinedFiles.length > maxFiles || combinedBytes > maxBytes) {
+            try {
+                setUploadFiles(selectedFiles);
+            } catch (error) {
+                console.error('Unable to restore the previous upload selection.', error);
+            }
+
+            showUploadWarning(combinedFiles.length > maxFiles
+                ? 'Maksimal ' + maxFiles + ' file. File baru tidak ditambahkan.'
+                : 'Total ukuran maksimal ' + formatBytes(maxBytes) + '. File baru tidak ditambahkan.');
+            return;
+        }
+
+        try {
+            setUploadFiles(combinedFiles);
+        } catch (error) {
+            console.error('Unable to update the upload file selection.', error);
+
+            if (source === 'camera') {
+                showUploadWarning('Browser tidak dapat menambahkan hasil kamera. Gunakan pilihan file sebagai alternatif.');
+            } else {
+                selectedFiles = incomingFiles;
+                updateSummary();
+                showUploadWarning('Browser tidak dapat menggabungkan pilihan file sebelumnya.');
+            }
+        }
+    };
+
     const appendCapturedPhotos = () => {
         if (!cameraInput) {
             return;
@@ -179,47 +238,19 @@ const initMediaUploadForm = () => {
         const unsupportedFiles = capturedFiles.filter((file) => !supportedImageTypes.includes(file.type));
 
         if (unsupportedFiles.length > 0) {
-            cameraInput.value = '';
             updateSummary();
-            summary.textContent += ' · Foto kamera harus berformat JPG, PNG, atau WebP.';
-            summary.classList.remove('text-slate-500');
-            summary.classList.add('text-rose-700');
+            showUploadWarning('Foto kamera harus berformat JPG, PNG, atau WebP.');
+            cameraInput.value = '';
             return;
         }
 
-        const currentFiles = Array.from(input.files || []);
-        const combinedFiles = [...currentFiles, ...capturedFiles];
-        const combinedBytes = combinedFiles.reduce((total, file) => total + file.size, 0);
-
-        if (combinedFiles.length > maxFiles || combinedBytes > maxBytes) {
-            cameraInput.value = '';
-            updateSummary();
-            summary.textContent += combinedFiles.length > maxFiles
-                ? ' · Foto baru tidak ditambahkan karena batas ' + maxFiles + ' file.'
-                : ' · Foto baru tidak ditambahkan karena batas total ' + formatBytes(maxBytes) + '.';
-            summary.classList.remove('text-slate-500');
-            summary.classList.add('text-rose-700');
-            return;
-        }
-
-        try {
-            const transfer = new DataTransfer();
-
-            combinedFiles.forEach((file) => transfer.items.add(file));
-            input.files = transfer.files;
-            updateSummary();
-        } catch (error) {
-            console.error('Unable to add camera capture to upload list.', error);
-            updateSummary();
-            summary.textContent += ' · Browser tidak dapat menambahkan hasil kamera. Gunakan pilihan file sebagai alternatif.';
-            summary.classList.remove('text-slate-500');
-            summary.classList.add('text-rose-700');
-        } finally {
-            cameraInput.value = '';
-        }
+        appendSelectedFiles(capturedFiles, 'camera');
+        cameraInput.value = '';
     };
 
-    input.addEventListener('change', updateSummary);
+    input.addEventListener('change', () => {
+        appendSelectedFiles(Array.from(input.files || []), 'picker');
+    });
 
     if (cameraTrigger && cameraInput) {
         cameraTrigger.addEventListener('click', () => cameraInput.click());
