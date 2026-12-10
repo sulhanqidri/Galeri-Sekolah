@@ -220,6 +220,20 @@ class AccountCsvImportService
                     }
 
                     $seenEmails[$row['email']] = true;
+                } else {
+                    $normalizedNameForLookup = preg_replace('/\s+/u', ' ', trim($row['name'])) ?? trim($row['name']);
+
+                    $alreadyImportedWithoutEmail = DB::table('school_identity_verifications as verifications')
+                        ->join('users', 'users.id', '=', 'verifications.user_id')
+                        ->where('verifications.identity_type', $row['account_type'])
+                        ->whereNull('users.email')
+                        ->whereRaw('LOWER(BTRIM(users.name)) = ?', [mb_strtolower($normalizedNameForLookup)])
+                        ->exists();
+
+                    if ($alreadyImportedWithoutEmail) {
+                        $errors[] = "Baris {$line}: akun dengan nama dan jenis yang sama sudah tercatat tanpa email. Baris ini diblokir agar tidak membuat akun ganda. Periksa Manajemen Akun terlebih dahulu.";
+                        continue;
+                    }
                 }
 
                 $normalizedName = preg_replace('/\s+/u', ' ', trim($row['name'])) ?? trim($row['name']);
