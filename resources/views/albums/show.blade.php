@@ -92,6 +92,7 @@
                            capture="environment"
                            data-media-camera-input
                            aria-label="Ambil foto menggunakan kamera belakang"
+                           tabindex="-1"
                            class="sr-only">
 
                     <button type="button"
