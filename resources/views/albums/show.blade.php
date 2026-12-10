@@ -212,6 +212,7 @@
                                     </form>
                                 @endcan
                             </div>
+                        @endif
 
                         @can('delete', $item)
                             @if (in_array($item->processing_status, ['ready', 'failed'], true))
@@ -228,7 +229,6 @@
                                 </form>
                             @endif
                         @endcan
-                        @endif
                     </div>
                 </article>
             @empty
