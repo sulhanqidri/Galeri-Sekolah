@@ -61,26 +61,26 @@ final class ProcessMedia implements ShouldQueue
             return;
         }
 
-        $disk = Storage::disk($media->original_disk);
-
-        $originalPath = $media->original_path;
-        $finalDirectory = 'media/derived/'.$media->public_id;
+        $disk = null;
         $workDirectory = 'media/work/'.$media->public_id;
 
-        if (! $disk->exists($originalPath)) {
-            throw new RuntimeException('Original media file is missing.');
-        }
-
-        // Start each attempt with a clean working and output directory.
-        $disk->deleteDirectory($workDirectory);
-        $disk->deleteDirectory($finalDirectory);
-
-        $disk->makeDirectory($workDirectory);
-
         try {
+            $disk = Storage::disk($media->original_disk);
+
+            $originalPath = $media->original_path;
+            $finalDirectory = 'media/derived/'.$media->public_id;
+
+            if (! $disk->exists($originalPath)) {
+                throw new RuntimeException('Original media file is missing.');
+            }
+
+            // Start each attempt with a clean working and output directory.
+            $disk->deleteDirectory($workDirectory);
+            $disk->deleteDirectory($finalDirectory);
+            $disk->makeDirectory($workDirectory);
+
             $source = $disk->path($originalPath);
             $workRoot = $disk->path($workDirectory);
-            $finalRoot = $disk->path($finalDirectory);
 
             $result = $media->media_type === 'image'
                 ? $this->processImage($media, $source, $workRoot)
@@ -119,9 +119,51 @@ final class ProcessMedia implements ShouldQueue
                 $derivedBytes,
                 $quotas
             );
+        } catch (Throwable $exception) {
+            $this->markAttemptFailed($exception);
+
+            throw $exception;
         } finally {
-            // Temporary files are never public and are not retained after an attempt.
-            $disk->deleteDirectory($workDirectory);
+            if ($disk !== null) {
+                try {
+                    $disk->deleteDirectory($workDirectory);
+                } catch (Throwable $cleanupException) {
+                    Log::warning('Could not remove temporary media work directory.', [
+                        'media_id' => $this->mediaId,
+                        'exception' => $cleanupException::class,
+                    ]);
+                }
+            }
+        }
+    }
+
+    private function markAttemptFailed(Throwable $exception): void
+    {
+        try {
+            DB::transaction(function (): void {
+                $media = Media::query()
+                    ->whereKey($this->mediaId)
+                    ->lockForUpdate()
+                    ->first();
+
+                if ($media === null || $media->processing_status !== 'processing') {
+                    return;
+                }
+
+                $media->processing_error_code = 'processing_attempt_failed';
+                $media->save();
+            }, 3);
+
+            Log::warning('Media processing attempt failed and may be retried.', [
+                'media_id' => $this->mediaId,
+                'exception' => $exception::class,
+                'message' => mb_substr($exception->getMessage(), 0, 500),
+            ]);
+        } catch (Throwable $markException) {
+            Log::critical('Could not record failed media processing attempt.', [
+                'media_id' => $this->mediaId,
+                'exception' => $markException::class,
+            ]);
         }
     }
 
@@ -137,15 +179,36 @@ final class ProcessMedia implements ShouldQueue
                 return false;
             }
 
-            $queueAttempt = max(1, $this->attempts());
+            $leaseSeconds = max(
+                60,
+                (int) config('media.processing_lease_seconds', 660)
+            );
 
-            // Prevent duplicate dispatches from processing the same media
-            // during the same queue attempt. A later retry may continue.
             if (
                 $media->processing_status === 'processing'
-                && (int) $media->processing_attempts >= $queueAttempt
+                && $media->processing_error_code === null
             ) {
-                return false;
+                $hasRecentStart = MediaEvent::query()
+                    ->where('media_id', $media->getKey())
+                    ->where('event_type', 'processing_started')
+                    ->where('created_at', '>=', now()->subSeconds($leaseSeconds))
+                    ->exists();
+
+                // A second dispatch must not interrupt a worker holding a live lease.
+                if ($hasRecentStart) {
+                    return false;
+                }
+            }
+
+            $maximumAttempts = max(
+                1,
+                (int) config('media.max_processing_attempts', 3)
+            );
+
+            if ((int) $media->processing_attempts >= $maximumAttempts) {
+                throw new RuntimeException(
+                    'Maximum media processing attempts have been reached.'
+                );
             }
 
             $previous = $media->processing_status;
@@ -163,7 +226,8 @@ final class ProcessMedia implements ShouldQueue
                 'from_processing_status' => $previous,
                 'to_processing_status' => 'processing',
                 'details' => [
-                    'attempt' => $queueAttempt,
+                    'attempt' => (int) $media->processing_attempts,
+                    'lease_seconds' => $leaseSeconds,
                 ],
             ]);
 
