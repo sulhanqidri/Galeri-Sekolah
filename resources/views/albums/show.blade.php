@@ -41,35 +41,63 @@
             <div>
                 <h2 class="text-base font-bold text-slate-900">Unggah foto atau video</h2>
                 <p class="mt-1 text-sm leading-6 text-slate-600">
-                    Foto maksimal 20 MiB. Video maksimal 90 MiB dan durasi maksimal 10 menit.
+                    Pilih hingga 5 file sekaligus dengan total ukuran maksimal 100 MiB.
+                    Foto maksimal 20 MiB per file. Video maksimal 90 MiB dan durasi maksimal 10 menit.
                     Upload dari Super Admin dan Pengelola kegiatan disetujui otomatis setelah file diproses.
                     Upload dari Kontributor menunggu tinjauan Pengelola.
                 </p>
             </div>
 
+            @if ($errors->has('files'))
+                <div class="mt-4 rounded-xl border border-rose-200 bg-rose-50 px-4 py-3 text-sm text-rose-800">
+                    @foreach ($errors->get('files') as $message)
+                        <p>{{ $message }}</p>
+                    @endforeach
+                </div>
+            @endif
+
+            @if (session('upload_warnings'))
+                <div class="mt-4 rounded-xl border border-amber-200 bg-amber-50 px-4 py-3 text-sm text-amber-900">
+                    <p class="font-semibold">Sebagian file belum berhasil diunggah:</p>
+                    <ul class="mt-2 list-inside list-disc space-y-1">
+                        @foreach (session('upload_warnings') as $warning)
+                            <li>{{ $warning }}</li>
+                        @endforeach
+                    </ul>
+                </div>
+            @endif
+
             <form method="POST"
                   action="{{ route('events.albums.media.store', [$event, $album]) }}"
                   enctype="multipart/form-data"
+                  data-media-upload-form
+                  data-max-files="5"
+                  data-max-total-bytes="{{ 100 * 1024 * 1024 }}"
                   class="mt-5 space-y-4">
                 @csrf
                 <input type="hidden" name="idempotency_key"
                        value="{{ (string) \Illuminate\Support\Str::uuid() }}">
 
                 <div>
-                    <label for="media-file" class="mb-2 block text-sm font-semibold text-slate-700">
-                        Pilih file
+                    <label for="media-files" class="mb-2 block text-sm font-semibold text-slate-700">
+                        Pilih beberapa file
                     </label>
-                    <input id="media-file" type="file" name="file" required
+                    <input id="media-files" type="file" name="files[]" multiple required
                            accept="image/jpeg,image/png,image/webp,video/mp4,video/quicktime,video/webm"
+                           data-media-upload-input
                            class="block w-full rounded-xl border border-slate-300 bg-white px-3 py-3 text-sm text-slate-700 file:mr-3 file:rounded-lg file:border-0 file:bg-slate-100 file:px-3 file:py-2 file:text-sm file:font-semibold file:text-slate-700">
-                    <p class="mt-2 text-xs text-slate-400">
-                        Format: JPG, PNG, WebP, MP4, MOV, WebM.
+                    <p class="mt-2 text-xs text-slate-500" data-upload-summary aria-live="polite">
+                        Belum ada file dipilih.
+                    </p>
+                    <p class="mt-1 text-xs text-slate-400">
+                        Format: JPG, PNG, WebP, MP4, MOV, WebM. Maksimal 5 file per pengiriman.
                     </p>
                 </div>
 
                 <div class="flex justify-end">
                     <button type="submit"
-                            class="rounded-xl bg-blue-700 px-5 py-3 text-sm font-semibold text-white hover:bg-blue-800">
+                            data-upload-submit
+                            class="rounded-xl bg-blue-700 px-5 py-3 text-sm font-semibold text-white transition hover:bg-blue-800 disabled:cursor-not-allowed disabled:opacity-50">
                         Unggah media
                     </button>
                 </div>
