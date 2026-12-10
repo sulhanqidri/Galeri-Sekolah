@@ -2,7 +2,7 @@
 
 @section('page-title', 'Import Akun')
 @section('page-kicker', 'Manajemen akun')
-@section('page-description', 'Unduh template, isi data Guru dan Siswa, lalu unggah kembali file CSV.')
+@section('page-description', 'Unduh template Excel, isi data Guru dan Siswa, lalu simpan lembar Data Akun sebagai CSV UTF-8 untuk diunggah.')
 
 @section('content')
 <div class="w-full min-w-0 space-y-6">
@@ -24,13 +24,13 @@
                 <div>
                     <h2 class="text-lg font-bold text-slate-900">1. Unduh Template Import Akun</h2>
                     <p class="mt-2 max-w-3xl text-sm leading-6 text-slate-500">
-                        Template memakai pemisah titik koma agar kolom terbuka terpisah saat dibuka di Excel
-                        dengan pengaturan regional Indonesia. Import juga tetap menerima CSV lama yang memakai koma.
-                        Jangan mengubah nama maupun urutan kolom pada baris header.
+                        Template Excel memiliki format warna, petunjuk, dan pilihan jenis akun.
+                        Isi lembar Data Akun, lalu simpan lembar tersebut sebagai CSV UTF-8 sebelum proses import.
+                        Nama dan urutan header harus tetap dipertahankan.
                     </p>
                 </div>
                 <span class="rounded-full bg-indigo-50 px-3 py-1.5 text-xs font-semibold text-indigo-700">
-                    CSV · Maks. 100 akun
+                    Excel (.xlsx) · Maks. 100 akun
                 </span>
             </div>
 
@@ -40,7 +40,7 @@
                     <svg class="h-5 w-5" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" aria-hidden="true">
                         <path stroke-linecap="round" stroke-linejoin="round" d="M12 3v12m0 0 4-4m-4 4-4-4M4 17v3h16v-3"/>
                     </svg>
-                    Unduh Template CSV
+                    Unduh Template Excel (.xlsx)
                 </a>
             </div>
         </div>
@@ -61,8 +61,8 @@
             <article class="rounded-xl border border-slate-200 bg-slate-50 p-4">
                 <h3 class="text-sm font-bold text-slate-900">Jenis Akun <code>(account_type)</code></h3>
                 <p class="mt-2 text-sm leading-6 text-slate-600">
-                    Isi <code>teacher</code> untuk Guru atau <code>student</code> untuk Siswa. Gunakan
-                    huruf kecil dan jangan mengisi "Guru" atau "Siswa" pada kolom ini.
+                    Pilih <code>teacher</code> untuk Guru atau <code>student</code> untuk Siswa melalui dropdown
+                    pada template Excel.
                 </p>
             </article>
         </div>
@@ -91,9 +91,11 @@
 
     <section class="rounded-2xl border border-slate-200 bg-white p-6 shadow-sm sm:p-7">
         <div>
-            <h2 class="text-lg font-bold text-slate-900">2. Unggah File CSV</h2>
+            <h2 class="text-lg font-bold text-slate-900">2. Simpan sebagai CSV lalu unggah</h2>
             <p class="mt-2 text-sm leading-6 text-slate-500">
-                Sistem memvalidasi seluruh isi file terlebih dahulu. Jika ada satu baris tidak valid, tidak ada akun yang dibuat.
+                Setelah mengisi lembar Data Akun di Excel, pilih Save As / Simpan Sebagai dan gunakan format
+                <strong>CSV UTF-8</strong>. Unggah file CSV tersebut di bawah. Sistem memvalidasi seluruh isi
+                terlebih dahulu; jika ada satu baris tidak valid, tidak ada akun yang dibuat.
             </p>
         </div>
 
@@ -105,7 +107,7 @@
 
             <div>
                 <label for="account-import-file" class="mb-2 block text-sm font-semibold text-slate-700">
-                    Pilih file CSV
+                    Pilih file hasil simpan sebagai CSV UTF-8
                 </label>
                 <input id="account-import-file"
                        type="file"
@@ -114,7 +116,7 @@
                        required
                        class="block w-full rounded-xl border border-slate-300 bg-white text-sm text-slate-700 file:mr-4 file:rounded-l-xl file:border-0 file:bg-slate-100 file:px-4 file:py-3 file:text-sm file:font-semibold file:text-slate-700 hover:file:bg-slate-200 focus:outline-none focus:ring-4 focus:ring-blue-500/10">
                 <p class="mt-2 text-xs leading-5 text-slate-500">
-                    Format CSV, ukuran maksimal 5 MB, maksimal 100 akun. File yang disimpan ulang dari Excel tetap dapat diimpor.
+                    Format CSV UTF-8, ukuran maksimal 5 MB, maksimal 100 akun. Pemisah koma dan titik koma didukung.
                 </p>
             </div>
 
