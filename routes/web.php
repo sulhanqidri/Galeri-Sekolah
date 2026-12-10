@@ -16,9 +16,9 @@ Route::get('/', function (Request $request) {
     }
 
     return config('events.enabled')
-        ? redirect()->route('public.gallery.index')
+        ? app(PublicGalleryController::class)->index()
         : view('welcome');
-});
+})->name('home');
 
 Route::get('/dashboard', function (Request $request) {
     return view('dashboard', ['user' => $request->user()]);
