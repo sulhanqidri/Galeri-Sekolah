@@ -640,6 +640,10 @@
         }, 400);
     });
 
+    form.addEventListener('submit', () => {
+        window.clearTimeout(debounceTimer);
+    });
+
     statusFilter.addEventListener('change', () => {
         window.clearTimeout(debounceTimer);
         form.requestSubmit();
