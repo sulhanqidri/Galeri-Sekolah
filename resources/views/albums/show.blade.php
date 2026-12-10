@@ -42,7 +42,8 @@
                 <h2 class="text-base font-bold text-slate-900">Unggah foto atau video</h2>
                 <p class="mt-1 text-sm leading-6 text-slate-600">
                     Foto maksimal 20 MiB. Video maksimal 90 MiB dan durasi maksimal 10 menit.
-                    File akan diproses otomatis sebelum dapat ditinjau.
+                    Upload dari Super Admin dan Pengelola kegiatan disetujui otomatis setelah file diproses.
+                    Upload dari Kontributor menunggu tinjauan Pengelola.
                 </p>
             </div>
 
@@ -153,6 +154,37 @@
                             {{ $item->uploadedBy?->name ?? 'Pengguna tidak tersedia' }}
                             · {{ $item->created_at?->format('d M Y, H:i') }}
                         </p>
+
+                        @if ($item->moderation_status === 'pending')
+                            <div class="flex flex-wrap gap-2 border-t border-slate-100 pt-3">
+                                @can('approve', $item)
+                                    @if ($item->processing_status !== 'failed')
+                                        <form method="POST"
+                                              action="{{ route('events.albums.media.review', [$event, $album, $item]) }}">
+                                            @csrf
+                                            <input type="hidden" name="decision" value="approved">
+                                            <button type="submit"
+                                                    class="rounded-lg bg-emerald-700 px-3 py-2 text-xs font-semibold text-white transition hover:bg-emerald-800">
+                                                Setujui & publikasikan
+                                            </button>
+                                        </form>
+                                    @endif
+                                @endcan
+
+                                @can('reject', $item)
+                                    <form method="POST"
+                                          action="{{ route('events.albums.media.review', [$event, $album, $item]) }}"
+                                          onsubmit="return confirm('Tolak media ini? Media tidak akan ditampilkan pada galeri.');">
+                                        @csrf
+                                        <input type="hidden" name="decision" value="rejected">
+                                        <button type="submit"
+                                                class="rounded-lg border border-rose-200 px-3 py-2 text-xs font-semibold text-rose-700 transition hover:bg-rose-50">
+                                            Tolak
+                                        </button>
+                                    </form>
+                                @endcan
+                            </div>
+                        @endif
                     </div>
                 </article>
             @empty
