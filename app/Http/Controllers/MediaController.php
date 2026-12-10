@@ -12,10 +12,15 @@ use Illuminate\Http\Request;
 use Illuminate\Support\Facades\Gate;
 use Illuminate\Support\Facades\Storage;
 use Illuminate\Validation\Rule;
+use Illuminate\Validation\ValidationException;
 use Symfony\Component\HttpFoundation\BinaryFileResponse;
 
 class MediaController extends Controller
 {
+    private const MAX_BATCH_FILES = 5;
+
+    private const MAX_BATCH_BYTES = 100 * 1024 * 1024;
+
     public function store(
         Request $request,
         Event $event,
@@ -26,23 +31,75 @@ class MediaController extends Controller
         Gate::authorize('view', $event);
 
         $validated = $request->validate([
-            'file' => ['required', 'file'],
+            'files' => ['required', 'array', 'min:1', 'max:'.self::MAX_BATCH_FILES],
+            'files.*' => ['required', 'file'],
             'idempotency_key' => ['required', 'uuid'],
+        ], [
+            'files.required' => 'Pilih minimal satu file untuk diunggah.',
+            'files.min' => 'Pilih minimal satu file untuk diunggah.',
+            'files.max' => 'Maksimal '.self::MAX_BATCH_FILES.' file dalam satu kali upload.',
+            'files.*.file' => 'Salah satu file tidak valid atau gagal diunggah.',
         ]);
 
-        $media = $uploads->store(
-            actor: $request->user(),
-            event: $event,
-            album: $album,
-            file: $validated['file'],
-            idempotencyKey: $validated['idempotency_key']
+        $files = $validated['files'];
+        $totalBytes = collect($files)->sum(
+            static fn ($file): int => (int) $file->getSize()
         );
 
-        return to_route('events.albums.show', [$event, $album])
+        if ($totalBytes > self::MAX_BATCH_BYTES) {
+            throw ValidationException::withMessages([
+                'files' => 'Total ukuran semua file maksimal 100 MiB dalam satu kali upload.',
+            ]);
+        }
+
+        $uploadedCount = 0;
+        $warnings = [];
+
+        foreach ($files as $index => $file) {
+            try {
+                $uploads->store(
+                    actor: $request->user(),
+                    event: $event,
+                    album: $album,
+                    file: $file,
+                    idempotencyKey: $validated['idempotency_key'].'-'.str_pad(
+                        (string) ($index + 1),
+                        2,
+                        '0',
+                        STR_PAD_LEFT
+                    )
+                );
+
+                $uploadedCount++;
+            } catch (ValidationException $exception) {
+                $messages = collect($exception->errors())
+                    ->flatten()
+                    ->unique()
+                    ->implode(' ');
+
+                $warnings[] = $file->getClientOriginalName().': '.$messages;
+            }
+        }
+
+        if ($uploadedCount === 0) {
+            throw ValidationException::withMessages([
+                'files' => $warnings !== []
+                    ? $warnings
+                    : ['Tidak ada file yang berhasil diunggah.'],
+            ]);
+        }
+
+        $response = to_route('events.albums.show', [$event, $album])
             ->with(
                 'status',
-                'File berhasil diunggah dan masuk antrean pemrosesan media.'
+                $uploadedCount.' file berhasil diunggah dan masuk antrean pemrosesan.'
             );
+
+        if ($warnings !== []) {
+            $response->with('upload_warnings', $warnings);
+        }
+
+        return $response;
     }
 
     public function review(
