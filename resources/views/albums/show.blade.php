@@ -78,9 +78,38 @@
                 <input type="hidden" name="idempotency_key"
                        value="{{ (string) \Illuminate\Support\Str::uuid() }}">
 
+                <div class="rounded-xl border border-blue-200 bg-white p-4">
+                    <div>
+                        <h3 class="text-sm font-semibold text-slate-800">Ambil foto langsung</h3>
+                        <p class="mt-1 text-xs leading-5 text-slate-500">
+                            Gunakan kamera belakang ponsel. Setelah mengambil foto, foto akan masuk ke daftar upload.
+                            Tekan tombol ini lagi untuk mengambil foto berikutnya.
+                        </p>
+                    </div>
+
+                    <input id="media-camera-file" type="file"
+                           accept="image/jpeg,image/png,image/webp"
+                           capture="environment"
+                           data-media-camera-input
+                           aria-label="Ambil foto menggunakan kamera belakang"
+                           class="sr-only">
+
+                    <button type="button"
+                            data-media-camera-trigger
+                            class="mt-3 flex min-h-12 w-full items-center justify-center gap-2 rounded-xl bg-slate-900 px-5 py-3 text-sm font-semibold text-white transition hover:bg-slate-700 focus:outline-none focus:ring-2 focus:ring-blue-500 focus:ring-offset-2">
+                        <svg class="h-5 w-5" viewBox="0 0 24 24" fill="none"
+                             stroke="currentColor" stroke-width="1.8" aria-hidden="true">
+                            <path stroke-linecap="round" stroke-linejoin="round"
+                                  d="M4 7h3l1.5-2h7L17 7h3a1 1 0 0 1 1 1v10a1 1 0 0 1-1 1H4a1 1 0 0 1-1-1V8a1 1 0 0 1 1-1Z"/>
+                            <circle cx="12" cy="13" r="3.5"/>
+                        </svg>
+                        Ambil Foto dari Kamera
+                    </button>
+                </div>
+
                 <div>
                     <label for="media-files" class="mb-2 block text-sm font-semibold text-slate-700">
-                        Pilih beberapa file
+                        Atau pilih foto/video dari perangkat
                     </label>
                     <input id="media-files" type="file" name="files[]" multiple required
                            accept="image/jpeg,image/png,image/webp,video/mp4,video/quicktime,video/webm"
