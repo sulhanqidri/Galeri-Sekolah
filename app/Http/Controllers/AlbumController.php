@@ -4,6 +4,7 @@ namespace App\Http\Controllers;
 
 use App\Models\Album;
 use App\Models\Event;
+use App\Models\EventMembership;
 use App\Models\User;
 use App\Support\Access\PermissionNames;
 use App\Support\Access\RoleNames;
@@ -25,10 +26,20 @@ class AlbumController extends Controller
         $album->load(['event', 'createdBy']);
 
         $viewer = request()->user();
+        $isActiveEventManager = $viewer->account_status === 'active'
+            && $viewer->hasRole(RoleNames::TEACHER)
+            && EventMembership::query()
+                ->where('event_id', $event->getKey())
+                ->where('user_id', $viewer->getKey())
+                ->where('membership_role', 'manager')
+                ->where('status', 'active')
+                ->exists();
+
         $canReviewAll = $viewer->hasRole(RoleNames::SUPER_ADMIN)
             || $viewer->can(PermissionNames::MEDIA_REVIEW)
             || $viewer->can(PermissionNames::MEDIA_APPROVE)
-            || $viewer->can(PermissionNames::MEDIA_REJECT);
+            || $viewer->can(PermissionNames::MEDIA_REJECT)
+            || $isActiveEventManager;
 
         $mediaQuery = $album->media()->with('uploadedBy');
 
