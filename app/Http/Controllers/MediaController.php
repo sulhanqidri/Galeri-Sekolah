@@ -6,11 +6,12 @@ use App\Models\Album;
 use App\Models\Event;
 use App\Models\Media;
 use App\Services\Media\MediaUploadService;
+use App\Support\Access\PermissionNames;
+use App\Support\Access\RoleNames;
 use Illuminate\Http\RedirectResponse;
 use Illuminate\Http\Request;
 use Illuminate\Support\Facades\Gate;
 use Illuminate\Support\Facades\Storage;
-use Illuminate\Validation\ValidationException;
 use Symfony\Component\HttpFoundation\BinaryFileResponse;
 
 class MediaController extends Controller
@@ -45,6 +46,7 @@ class MediaController extends Controller
     }
 
     public function file(
+        Request $request,
         Event $event,
         Album $album,
         Media $media,
@@ -57,6 +59,19 @@ class MediaController extends Controller
         );
 
         Gate::authorize('view', $event);
+
+        $viewer = $request->user();
+        $canReviewAll = $viewer->hasRole(RoleNames::SUPER_ADMIN)
+            || $viewer->can(PermissionNames::MEDIA_REVIEW)
+            || $viewer->can(PermissionNames::MEDIA_APPROVE)
+            || $viewer->can(PermissionNames::MEDIA_REJECT);
+
+        abort_unless(
+            $media->publication_status === 'published'
+            || (int) $media->uploaded_by_user_id === (int) $viewer->getKey()
+            || $canReviewAll,
+            404
+        );
 
         abort_unless($media->processing_status === 'ready', 404);
 
