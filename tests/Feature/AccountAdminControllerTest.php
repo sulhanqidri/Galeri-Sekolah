@@ -9,6 +9,7 @@ use App\Support\Access\PermissionNames;
 use App\Support\Access\RoleNames;
 use Database\Seeders\RolePermissionSeeder;
 use Illuminate\Foundation\Testing\RefreshDatabase;
+use Illuminate\Http\UploadedFile;
 use Illuminate\Support\Facades\DB;
 use Tests\TestCase;
 
@@ -119,6 +120,107 @@ class AccountAdminControllerTest extends TestCase
             ->assertNotFound();
     }
 
+    public function test_account_import_reports_the_number_of_created_accounts(): void
+    {
+        $admin = $this->superAdmin();
+        $file = UploadedFile::fake()->createWithContent(
+            'accounts.csv',
+            "name,email,account_type\r\nGuru Import,guru-import@example.test,teacher\r\n"
+        );
+
+        $response = $this->actingAs($admin)
+            ->post(route('admin.accounts.import.store'), [
+                'file' => $file,
+            ]);
+
+        $response->assertOk()
+            ->assertHeader('X-Import-Count', '1')
+            ->assertHeader('Content-Type', 'text/csv; charset=UTF-8');
+
+        $user = User::query()
+            ->where('email', 'guru-import@example.test')
+            ->firstOrFail();
+
+        $this->assertSame('pending', $user->account_status);
+
+        $this->assertDatabaseHas('school_identity_verifications', [
+            'user_id' => $user->id,
+            'identity_type' => 'teacher',
+            'status' => 'pending',
+        ]);
+    }
+
+    public function test_reuploading_the_same_import_batch_does_not_create_duplicate_accounts(): void
+    {
+        $admin = $this->superAdmin();
+        $csv = "name,email,account_type\r\nGuru Batch,guru-batch@example.test,teacher\r\nSiswa Batch,siswa-batch@example.test,student\r\n";
+
+        $firstUpload = UploadedFile::fake()->createWithContent('accounts.csv', $csv);
+
+        $this->actingAs($admin)
+            ->post(route('admin.accounts.import.store'), [
+                'file' => $firstUpload,
+            ])
+            ->assertOk()
+            ->assertHeader('X-Import-Count', '2');
+
+        $beforeRetry = User::query()
+            ->whereIn('email', [
+                'guru-batch@example.test',
+                'siswa-batch@example.test',
+            ])
+            ->count();
+
+        $retryUpload = UploadedFile::fake()->createWithContent('accounts-renamed.csv', $csv);
+
+        $this->withHeaders(['Accept' => 'application/json'])
+            ->post(route('admin.accounts.import.store'), [
+                'file' => $retryUpload,
+            ])
+            ->assertUnprocessable()
+            ->assertJsonValidationErrors('file');
+
+        $afterRetry = User::query()
+            ->whereIn('email', [
+                'guru-batch@example.test',
+                'siswa-batch@example.test',
+            ])
+            ->count();
+
+        $this->assertSame(2, $beforeRetry);
+        $this->assertSame($beforeRetry, $afterRetry);
+    }
+
+    public function test_import_blocks_a_previously_imported_identity_without_email(): void
+    {
+        $admin = $this->superAdmin();
+        $existing = $this->pendingUser('Guru Tanpa Email');
+        $existing->forceFill(['email' => null])->save();
+
+        app(SchoolIdentityVerificationService::class)->submit(
+            $existing,
+            $admin,
+            'teacher',
+            'school_register'
+        );
+
+        $before = User::query()->count();
+        $file = UploadedFile::fake()->createWithContent(
+            'accounts.csv',
+            "name,email,account_type\r\nGuru Tanpa Email,,teacher\r\n"
+        );
+
+        $this->withHeaders(['Accept' => 'application/json'])
+            ->actingAs($admin)
+            ->post(route('admin.accounts.import.store'), [
+                'file' => $file,
+            ])
+            ->assertUnprocessable()
+            ->assertJsonValidationErrors('file');
+
+        $this->assertSame($before, User::query()->count());
+    }
+
     public function test_super_admin_can_open_account_list_and_detail(): void
     {
         $admin = $this->superAdmin();
@@ -128,7 +230,9 @@ class AccountAdminControllerTest extends TestCase
             ->get(route('admin.accounts.index'))
             ->assertOk()
             ->assertSee('Manajemen Akun')
-            ->assertSee('Pengguna Detail');
+            ->assertSee('Pengguna Detail')
+            ->assertSee('Hasil diperbarui otomatis saat mengetik.')
+            ->assertSee('requestSubmit', false);
 
         $this->get(route('admin.accounts.show', $subject))
             ->assertOk()
