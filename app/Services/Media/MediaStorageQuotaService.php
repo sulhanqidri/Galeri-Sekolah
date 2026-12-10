@@ -71,6 +71,7 @@ final class MediaStorageQuotaService
             $album,
             $originalBytes,
             $idempotencyKey,
+            $originalPath,
             $totalReservation
         ): MediaUploadReservation {
             // A single locked quota row serializes all application uploads.
