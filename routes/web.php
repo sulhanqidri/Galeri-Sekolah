@@ -44,6 +44,10 @@ Route::middleware(['auth', 'account.active'])
         Route::get('/import/template', [AccountAdminController::class, 'downloadImportTemplate'])
             ->name('import.template');
 
+        Route::post('/import', [AccountAdminController::class, 'importCsv'])
+            ->middleware('throttle:5,1')
+            ->name('import.store');
+
         Route::get('/{user}', [AccountAdminController::class, 'show'])
             ->where('user', '[0-9A-HJKMNP-TV-Z]{26}')
             ->name('show');
