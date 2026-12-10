@@ -25,12 +25,19 @@
                        class="rounded-lg px-3 py-2 text-sm font-semibold {{ request()->routeIs('public.gallery.index') ? 'bg-blue-50 text-blue-700' : 'text-slate-600 hover:bg-slate-100' }}">
                         Galeri
                     </a>
-                    @if (Route::has('login'))
-                        <a href="{{ route('login') }}"
+                    @auth
+                        <a href="{{ route('dashboard') }}"
                            class="rounded-xl bg-slate-900 px-4 py-2.5 text-sm font-semibold text-white transition hover:bg-slate-700">
-                            Masuk
+                            Dashboard
                         </a>
-                    @endif
+                    @else
+                        @if (Route::has('login'))
+                            <a href="{{ route('login') }}"
+                               class="rounded-xl bg-slate-900 px-4 py-2.5 text-sm font-semibold text-white transition hover:bg-slate-700">
+                                Masuk
+                            </a>
+                        @endif
+                    @endauth
                 </nav>
             </div>
         </header>
