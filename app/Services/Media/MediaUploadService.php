@@ -2,7 +2,6 @@
 
 namespace App\Services\Media;
 
-use App\Support\Access\RoleNames;
 use App\Models\Album;
 use App\Models\Event;
 use App\Models\EventMembership;
@@ -163,10 +162,10 @@ final class MediaUploadService
                     [Media::class, $lockedAlbum, $lockedEvent]
                 );
 
-                $isSuperAdmin = $lockedActor->hasRole(RoleNames::SUPER_ADMIN);
+                $isSuperAdmin = $lockedActor->hasRole(\App\Support\Access\RoleNames::SUPER_ADMIN);
                 $managerMembership = null;
 
-                if (! $isSuperAdmin && $lockedActor->hasRole(RoleNames::TEACHER)) {
+                if (! $isSuperAdmin && $lockedActor->hasRole(\App\Support\Access\RoleNames::TEACHER)) {
                     $managerMembership = EventMembership::query()
                         ->where('event_id', $lockedEvent->getKey())
                         ->where('user_id', $lockedActor->getKey())
