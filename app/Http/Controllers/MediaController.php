@@ -10,10 +10,12 @@ use App\Services\Media\MediaUploadService;
 use Illuminate\Http\RedirectResponse;
 use Illuminate\Http\Request;
 use Illuminate\Support\Facades\Gate;
+use Illuminate\Support\Facades\Log;
 use Illuminate\Support\Facades\Storage;
 use Illuminate\Validation\Rule;
 use Illuminate\Validation\ValidationException;
 use Symfony\Component\HttpFoundation\BinaryFileResponse;
+use Throwable;
 
 class MediaController extends Controller
 {
@@ -41,7 +43,14 @@ class MediaController extends Controller
             'files.*.file' => 'Salah satu file tidak valid atau gagal diunggah.',
         ]);
 
-        $files = $validated['files'];
+        $files = array_values($request->file('files', []));
+
+        if ($files === [] || count($files) !== count($validated['files'])) {
+            throw ValidationException::withMessages([
+                'files' => 'Daftar file yang diterima server tidak lengkap. Silakan pilih ulang file.',
+            ]);
+        }
+
         $totalBytes = collect($files)->sum(
             static fn ($file): int => (int) $file->getSize()
         );
@@ -56,18 +65,21 @@ class MediaController extends Controller
         $warnings = [];
 
         foreach ($files as $index => $file) {
+            $fileNumber = $index + 1;
+            $idempotencyKey = $validated['idempotency_key'].'-'.str_pad(
+                (string) $fileNumber,
+                2,
+                '0',
+                STR_PAD_LEFT
+            );
+
             try {
                 $uploads->store(
                     actor: $request->user(),
                     event: $event,
                     album: $album,
                     file: $file,
-                    idempotencyKey: $validated['idempotency_key'].'-'.str_pad(
-                        (string) ($index + 1),
-                        2,
-                        '0',
-                        STR_PAD_LEFT
-                    )
+                    idempotencyKey: $idempotencyKey
                 );
 
                 $uploadedCount++;
@@ -77,7 +89,23 @@ class MediaController extends Controller
                     ->unique()
                     ->implode(' ');
 
-                $warnings[] = $file->getClientOriginalName().': '.$messages;
+                $warnings[] = 'File #'.$fileNumber.': '.$messages;
+
+                Log::notice('Media batch item was rejected by validation.', [
+                    'event_id' => $event->getKey(),
+                    'album_id' => $album->getKey(),
+                    'file_number' => $fileNumber,
+                    'validation_errors' => $exception->errors(),
+                ]);
+            } catch (Throwable $exception) {
+                $warnings[] = 'File #'.$fileNumber.': gagal diproses karena kesalahan server.';
+
+                Log::error('Media batch item failed unexpectedly.', [
+                    'event_id' => $event->getKey(),
+                    'album_id' => $album->getKey(),
+                    'file_number' => $fileNumber,
+                    'exception' => $exception,
+                ]);
             }
         }
 
@@ -92,7 +120,7 @@ class MediaController extends Controller
         $response = to_route('events.albums.show', [$event, $album])
             ->with(
                 'status',
-                $uploadedCount.' file berhasil diunggah dan masuk antrean pemrosesan.'
+                $uploadedCount.' dari '.count($files).' file berhasil diunggah dan masuk antrean pemrosesan.'
             );
 
         if ($warnings !== []) {
