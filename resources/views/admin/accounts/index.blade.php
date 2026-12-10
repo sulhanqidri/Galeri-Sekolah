@@ -442,7 +442,9 @@
                     </div>
 
                     <!-- SEARCH AND FILTER -->
-                    <form method="GET" action="{{ route('admin.accounts.index') }}"
+                    <form id="account-search-form"
+                          method="GET"
+                          action="{{ route('admin.accounts.index') }}"
                           class="mt-5 grid gap-3 md:grid-cols-[minmax(0,1fr)_210px_auto]">
 
                         <div class="relative">
@@ -451,13 +453,20 @@
                                 <circle cx="11" cy="11" r="7"/>
                                 <path stroke-linecap="round" d="m20 20-4-4"/>
                             </svg>
-                            <input name="search" type="search"
+                            <input id="account-search-input"
+                                   name="search"
+                                   type="search"
+                                   autocomplete="off"
                                    value="{{ $filters['search'] ?? '' }}"
                                    placeholder="Cari nama, email, atau username..."
                                    class="w-full rounded-xl border border-slate-200 bg-slate-50 py-3 pl-10 pr-4 text-sm outline-none transition focus:border-blue-500 focus:bg-white focus:ring-4 focus:ring-blue-500/10">
+                            <p class="mt-1.5 pl-1 text-[11px] text-slate-400">
+                                Hasil diperbarui otomatis saat mengetik.
+                            </p>
                         </div>
 
-                        <select name="status"
+                        <select id="account-status-filter"
+                                name="status"
                                 class="w-full rounded-xl border border-slate-200 bg-slate-50 px-3 py-3 text-sm text-slate-700 outline-none focus:border-blue-500 focus:bg-white">
                             <option value="">Semua status</option>
                             <option value="active" @selected(($filters['status'] ?? '') === 'active')>Aktif</option>
@@ -611,6 +620,32 @@
         </main>
     </div>
 </div>
+
+<script>
+(() => {
+    const form = document.getElementById('account-search-form');
+    const searchInput = document.getElementById('account-search-input');
+    const statusFilter = document.getElementById('account-status-filter');
+
+    if (!form || !searchInput || !statusFilter) {
+        return;
+    }
+
+    let debounceTimer = null;
+
+    searchInput.addEventListener('input', () => {
+        window.clearTimeout(debounceTimer);
+        debounceTimer = window.setTimeout(() => {
+            form.requestSubmit();
+        }, 400);
+    });
+
+    statusFilter.addEventListener('change', () => {
+        window.clearTimeout(debounceTimer);
+        form.requestSubmit();
+    });
+})();
+</script>
 
 </body>
 </html>
