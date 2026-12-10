@@ -41,7 +41,7 @@
             <div>
                 <h2 class="text-base font-bold text-slate-900">Unggah foto atau video</h2>
                 <p class="mt-1 text-sm leading-6 text-slate-600">
-                    Pilih hingga 5 file sekaligus dengan total ukuran maksimal 100 MiB.
+                    Pilih hingga 10 file sekaligus dengan total ukuran maksimal 100 MiB.
                     Foto maksimal 20 MiB per file. Video maksimal 90 MiB dan durasi maksimal 10 menit.
                     Upload dari Super Admin dan Pengelola kegiatan disetujui otomatis setelah file diproses.
                     Upload dari Kontributor menunggu tinjauan Pengelola.
@@ -71,7 +71,7 @@
                   action="{{ route('events.albums.media.store', [$event, $album]) }}"
                   enctype="multipart/form-data"
                   data-media-upload-form
-                  data-max-files="5"
+                  data-max-files="10"
                   data-max-total-bytes="{{ 100 * 1024 * 1024 }}"
                   class="mt-5 space-y-4">
                 @csrf
@@ -90,7 +90,7 @@
                         Belum ada file dipilih.
                     </p>
                     <p class="mt-1 text-xs text-slate-400">
-                        Format: JPG, PNG, WebP, MP4, MOV, WebM. Maksimal 5 file per pengiriman.
+                        Format: JPG, PNG, WebP, MP4, MOV, WebM. Maksimal 10 file per pengiriman.
                     </p>
                 </div>
 
