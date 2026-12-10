@@ -141,6 +141,13 @@ if (config('events.enabled')) {
                 ->where('media', '[0-9A-HJKMNP-TV-Z]{26}')
                 ->name('albums.media.review');
 
+            Route::delete('/{event}/albums/{album}/media/{media}', [MediaController::class, 'destroy'])
+                ->middleware('throttle:20,1')
+                ->where('event', '[0-9A-HJKMNP-TV-Z]{26}')
+                ->where('album', '[0-9A-HJKMNP-TV-Z]{26}')
+                ->where('media', '[0-9A-HJKMNP-TV-Z]{26}')
+                ->name('albums.media.destroy');
+
             Route::post('/{event}/albums', [AlbumController::class, 'store'])
                 ->where('event', '[0-9A-HJKMNP-TV-Z]{26}')
                 ->name('albums.store');
