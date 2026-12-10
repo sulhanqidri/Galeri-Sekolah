@@ -2,9 +2,13 @@
 
 namespace App\Jobs\Media;
 
+use App\Models\Album;
+use App\Models\EventMembership;
 use App\Models\Media;
 use App\Models\MediaEvent;
 use App\Models\MediaUploadReservation;
+use App\Models\User;
+use App\Support\Access\RoleNames;
 use App\Services\Media\MediaStorageQuotaService;
 use Illuminate\Bus\Queueable;
 use Illuminate\Contracts\Queue\ShouldQueue;
@@ -528,9 +532,74 @@ final class ProcessMedia implements ShouldQueue
                 return;
             }
 
-            $base = 'media/derived/'.$lockedMedia->public_id;
+            $autoApprovalSource = null;
 
-            $lockedMedia->fill([
+            // Backfill an approval for uploads already queued before the
+            // automatic approval rule was deployed, when the uploader is
+            // still an active Super Admin or the active event manager.
+            if ($lockedMedia->moderation_status === 'pending') {
+                $uploader = User::query()->find($lockedMedia->uploaded_by_user_id);
+
+                if (
+                    $uploader !== null
+                    && $uploader->account_status === 'active'
+                    && $uploader->hasRole(RoleNames::SUPER_ADMIN)
+                ) {
+                    $autoApprovalSource = 'super_admin';
+                } elseif (
+                    $uploader !== null
+                    && $uploader->account_status === 'active'
+                    && $uploader->hasRole(RoleNames::TEACHER)
+                ) {
+                    $eventId = Album::query()
+                        ->whereKey($lockedMedia->album_id)
+                        ->value('event_id');
+
+                    $managerMembership = $eventId === null
+                        ? null
+                        : EventMembership::query()
+                            ->where('event_id', $eventId)
+                            ->where('user_id', $uploader->getKey())
+                            ->where('membership_role', 'manager')
+                            ->where('status', 'active')
+                            ->lockForUpdate()
+                            ->first();
+
+                    if ($managerMembership !== null) {
+                        $autoApprovalSource = 'event_manager';
+                    }
+                }
+
+                if ($autoApprovalSource !== null) {
+                    $lockedMedia->fill([
+                        'moderation_status' => 'approved',
+                        'reviewed_by_user_id' => $uploader->getKey(),
+                        'reviewed_at' => now(),
+                    ])->save();
+
+                    MediaEvent::query()->create([
+                        'media_id' => $lockedMedia->getKey(),
+                        'actor_user_id' => $uploader->getKey(),
+                        'event_type' => 'approved',
+                        'from_moderation_status' => 'pending',
+                        'to_moderation_status' => 'approved',
+                        'reason_code' => 'responsible_uploader_auto_approval',
+                        'details' => [
+                            'approval_source' => $autoApprovalSource,
+                            'applied_during_processing' => true,
+                        ],
+                        'created_at' => now(),
+                    ]);
+                }
+            }
+
+            $base = 'media/derived/'.$lockedMedia->public_id;
+            $shouldPublish = $lockedMedia->moderation_status === 'approved'
+                && $lockedMedia->publication_status !== 'published';
+            $publisherId = $lockedMedia->reviewed_by_user_id
+                ?? $lockedMedia->uploaded_by_user_id;
+
+            $mediaUpdates = [
                 'processing_status' => 'ready',
                 'processing_error_code' => null,
                 'width' => $result['width'],
@@ -553,7 +622,15 @@ final class ProcessMedia implements ShouldQueue
                     : null,
                 'derived_size_bytes' => $derivedBytes,
                 'processed_at' => now(),
-            ])->save();
+            ];
+
+            if ($shouldPublish) {
+                $mediaUpdates['publication_status'] = 'published';
+                $mediaUpdates['published_by_user_id'] = $publisherId;
+                $mediaUpdates['published_at'] = now();
+            }
+
+            $lockedMedia->fill($mediaUpdates)->save();
 
             MediaEvent::query()->create([
                 'media_id' => $lockedMedia->getKey(),
@@ -565,7 +642,23 @@ final class ProcessMedia implements ShouldQueue
                     'derived_size_bytes' => $derivedBytes,
                     'output_directory' => $base,
                 ],
+                'created_at' => now(),
             ]);
+
+            if ($shouldPublish) {
+                MediaEvent::query()->create([
+                    'media_id' => $lockedMedia->getKey(),
+                    'actor_user_id' => $publisherId,
+                    'event_type' => 'published',
+                    'from_publication_status' => 'unpublished',
+                    'to_publication_status' => 'published',
+                    'reason_code' => 'automatic_publication_after_processing',
+                    'details' => [
+                        'publication_source' => $autoApprovalSource ?? 'previously_approved',
+                    ],
+                    'created_at' => now(),
+                ]);
+            }
         }, 3);
     }
 
