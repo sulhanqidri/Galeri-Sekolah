@@ -11,7 +11,6 @@ use Illuminate\Http\Request;
 use Illuminate\Support\Facades\Route;
 
 Route::get('/', [PublicGalleryController::class, 'index'])
-    ->middleware('web')
     ->name('home');
 
 Route::get('/dashboard', function (Request $request) {
