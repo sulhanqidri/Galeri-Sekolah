@@ -10,15 +10,9 @@ use App\Http\Controllers\PublicGalleryController;
 use Illuminate\Http\Request;
 use Illuminate\Support\Facades\Route;
 
-Route::get('/', function (Request $request) {
-    if ($request->user()) {
-        return redirect()->route('dashboard');
-    }
-
-    return config('events.enabled')
-        ? app(PublicGalleryController::class)->index()
-        : view('welcome');
-})->name('home');
+Route::get('/', [PublicGalleryController::class, 'index'])
+    ->middleware('web')
+    ->name('home');
 
 Route::get('/dashboard', function (Request $request) {
     return view('dashboard', ['user' => $request->user()]);
