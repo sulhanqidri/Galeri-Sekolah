@@ -73,7 +73,8 @@ class AccountCsvImportService
         }
 
         try {
-            $header = fgetcsv($handle, null, ',', '"', '\\');
+            $delimiter = ',';
+            $header = fgetcsv($handle, null, $delimiter, '"', '\\');
 
             if ($header === false) {
                 throw ValidationException::withMessages([
@@ -81,20 +82,35 @@ class AccountCsvImportService
                 ]);
             }
 
-            $header = array_map(
-                static fn ($value): string => trim((string) $value),
-                $header
-            );
+            $normalizeHeader = static function (array $values): array {
+                $values = array_map(
+                    static fn ($value): string => trim((string) $value),
+                    $values
+                );
 
-            if (isset($header[0])) {
-                $header[0] = preg_replace('/^\xEF\xBB\xBF/', '', $header[0]) ?? $header[0];
+                if (isset($values[0])) {
+                    $values[0] = preg_replace('/^\xEF\xBB\xBF/', '', $values[0]) ?? $values[0];
+                }
+
+                return array_map('strtolower', $values);
+            };
+
+            $expectedHeader = ['name', 'email', 'account_type'];
+            $normalizedHeader = $normalizeHeader($header);
+
+            // Indonesian regional Excel settings commonly use semicolons in CSV files.
+            if ($normalizedHeader !== $expectedHeader) {
+                rewind($handle);
+                $header = fgetcsv($handle, null, ';', '"', '\\');
+                $delimiter = ';';
+                $normalizedHeader = $header === false
+                    ? []
+                    : $normalizeHeader($header);
             }
 
-            $header = array_map('strtolower', $header);
-
-            if ($header !== ['name', 'email', 'account_type']) {
+            if ($normalizedHeader !== $expectedHeader) {
                 throw ValidationException::withMessages([
-                    'file' => 'Header CSV harus persis: name,email,account_type. Unduh dan gunakan template resmi.',
+                    'file' => 'Header CSV harus persis: name,email,account_type. Gunakan template resmi dengan pemisah koma atau titik koma.',
                 ]);
             }
 
@@ -103,7 +119,7 @@ class AccountCsvImportService
             $seenEmails = [];
             $line = 1;
 
-            while (($fields = fgetcsv($handle, null, ',', '"', '\\')) !== false) {
+            while (($fields = fgetcsv($handle, null, $delimiter, '"', '\\')) !== false) {
                 $line++;
 
                 if (
