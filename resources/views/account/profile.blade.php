@@ -118,6 +118,96 @@
                 </form>
             </section>
 
+            <section class="rounded-2xl border border-slate-200 bg-white p-6 shadow-sm sm:p-7">
+                <div class="mb-6">
+                    <h2 class="text-lg font-bold text-slate-900">Ganti password</h2>
+                    <p class="mt-1 text-sm text-slate-500">
+                        Gunakan password saat ini untuk mengatur password baru akun Anda.
+                    </p>
+                </div>
+
+                @if ($errors->updatePassword->any())
+                    <div role="alert" class="mb-5 rounded-xl border border-rose-200 bg-rose-50 px-4 py-3 text-sm text-rose-800">
+                        <p class="font-semibold">Password belum berhasil diperbarui.</p>
+                        <ul class="mt-2 list-inside list-disc space-y-1">
+                            @foreach ($errors->updatePassword->all() as $error)
+                                <li>{{ $error }}</li>
+                            @endforeach
+                        </ul>
+                    </div>
+                @endif
+
+                <form method="POST" action="{{ route('profile.password.update') }}" class="space-y-5">
+                    @csrf
+                    @method('PUT')
+
+                    <div>
+                        <label for="current_password" class="mb-2 block text-sm font-semibold text-slate-700">
+                            Password saat ini
+                        </label>
+                        <input
+                            id="current_password"
+                            name="current_password"
+                            type="password"
+                            required
+                            autocomplete="current-password"
+                            class="w-full rounded-xl border border-slate-300 bg-white px-4 py-3 text-sm outline-none transition focus:border-blue-500 focus:ring-4 focus:ring-blue-500/10"
+                        >
+                        @error('current_password', 'updatePassword')
+                            <p class="mt-2 text-xs text-rose-600">{{ $message }}</p>
+                        @enderror
+                    </div>
+
+                    <div class="grid gap-4 sm:grid-cols-2">
+                        <div>
+                            <label for="password" class="mb-2 block text-sm font-semibold text-slate-700">
+                                Password baru
+                            </label>
+                            <input
+                                id="password"
+                                name="password"
+                                type="password"
+                                minlength="8"
+                                required
+                                autocomplete="new-password"
+                                class="w-full rounded-xl border border-slate-300 bg-white px-4 py-3 text-sm outline-none transition focus:border-blue-500 focus:ring-4 focus:ring-blue-500/10"
+                            >
+                            <p class="mt-2 text-xs text-slate-400">Minimal 8 karakter.</p>
+                            @error('password', 'updatePassword')
+                                <p class="mt-2 text-xs text-rose-600">{{ $message }}</p>
+                            @enderror
+                        </div>
+
+                        <div>
+                            <label for="password_confirmation" class="mb-2 block text-sm font-semibold text-slate-700">
+                                Konfirmasi password baru
+                            </label>
+                            <input
+                                id="password_confirmation"
+                                name="password_confirmation"
+                                type="password"
+                                minlength="8"
+                                required
+                                autocomplete="new-password"
+                                class="w-full rounded-xl border border-slate-300 bg-white px-4 py-3 text-sm outline-none transition focus:border-blue-500 focus:ring-4 focus:ring-blue-500/10"
+                            >
+                        </div>
+                    </div>
+
+                    <div class="flex flex-wrap items-center justify-between gap-3 border-t border-slate-100 pt-5">
+                        <p class="text-xs text-slate-400">
+                            Password lama tetap berlaku jika perubahan gagal divalidasi.
+                        </p>
+                        <button
+                            type="submit"
+                            class="inline-flex items-center justify-center rounded-xl bg-blue-700 px-5 py-3 text-sm font-semibold text-white shadow-sm transition hover:bg-blue-800 focus:outline-none focus:ring-4 focus:ring-blue-500/20"
+                        >
+                            Perbarui password
+                        </button>
+                    </div>
+                </form>
+            </section>
+
             <section class="rounded-2xl border border-slate-200 bg-white p-6 shadow-sm">
                 <h2 class="text-base font-bold text-slate-900">Ringkasan akun</h2>
                 <div class="mt-4 grid gap-4 sm:grid-cols-2">

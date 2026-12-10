@@ -7,6 +7,7 @@ use Illuminate\Http\RedirectResponse;
 use Illuminate\Http\Request;
 use Illuminate\Support\Facades\Schema;
 use Illuminate\View\View;
+use Laravel\Fortify\Contracts\UpdatesUserPasswords;
 
 class ProfileController extends Controller
 {
@@ -32,5 +33,15 @@ class ProfileController extends Controller
 
         return to_route('profile.edit')
             ->with('status', 'Nama akun berhasil diperbarui.');
+    }
+
+    public function updatePassword(
+        Request $request,
+        UpdatesUserPasswords $passwords
+    ): RedirectResponse {
+        $passwords->update($request->user(), $request->all());
+
+        return to_route('profile.edit')
+            ->with('status', 'Password berhasil diperbarui.');
     }
 }
