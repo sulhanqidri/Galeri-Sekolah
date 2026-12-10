@@ -74,6 +74,24 @@ class MediaPolicy
             || $this->isActiveEventManager($user, $media);
     }
 
+    public function delete(User $user, Media $media): bool
+    {
+        if ($user->account_status !== 'active') {
+            return false;
+        }
+
+        $canManageEventMedia = $user->hasRole(RoleNames::SUPER_ADMIN)
+            || $user->can(PermissionNames::MEDIA_REVIEW)
+            || $this->isActiveEventManager($user, $media);
+
+        $canDeleteOwnPendingMedia = (int) $media->uploaded_by_user_id === (int) $user->getKey()
+            && $media->moderation_status === 'pending'
+            && $media->publication_status === 'unpublished'
+            && in_array($media->processing_status, ['ready', 'failed'], true);
+
+        return $canManageEventMedia || $canDeleteOwnPendingMedia;
+    }
+
     private function isActiveEventManager(User $user, Media $media): bool
     {
         if (! $user->hasRole(RoleNames::TEACHER)) {
