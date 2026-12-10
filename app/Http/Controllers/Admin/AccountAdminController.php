@@ -78,14 +78,15 @@ class AccountAdminController extends Controller
     {
         $this->authorizePermission($request, PermissionNames::USERS_CREATE);
 
-        $path = resource_path('templates/Template_Import_Akun_Galeri_Sekolah.xlsx');
+        $path = resource_path('templates/Template_Import_Akun_Galeri_Sekolah.csv');
 
         abort_unless(is_file($path), 404);
 
         return response()->download(
             $path,
-            'Template_Import_Akun_Galeri_Sekolah.xlsx',
+            'Template_Import_Akun_Galeri_Sekolah.csv',
             [
+                'Content-Type' => 'text/csv; charset=UTF-8',
                 'Cache-Control' => 'private, no-store',
                 'Pragma' => 'no-cache',
             ]
