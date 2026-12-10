@@ -139,6 +139,7 @@ class AccountAdminController extends Controller
             'Cache-Control' => 'private, no-store',
             'Pragma' => 'no-cache',
             'X-Content-Type-Options' => 'nosniff',
+            'X-Import-Count' => (string) count($rows),
         ]);
     }
 
