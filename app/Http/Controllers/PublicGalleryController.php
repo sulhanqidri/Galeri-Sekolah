@@ -6,7 +6,6 @@ use App\Models\Album;
 use App\Models\Event;
 use App\Models\Media;
 use Illuminate\Database\Eloquent\Builder;
-use Illuminate\Http\Request;
 use Illuminate\Support\Facades\Storage;
 use Illuminate\View\View;
 use Symfony\Component\HttpFoundation\BinaryFileResponse;
@@ -133,7 +132,7 @@ final class PublicGalleryController extends Controller
         return response()->file($disk->path($file['path']), [
             'Content-Type' => $file['mime'],
             'X-Content-Type-Options' => 'nosniff',
-            'Cache-Control' => 'public, max-age=3600, stale-while-revalidate=86400',
+            'Cache-Control' => 'private, no-store',
         ]);
     }
 
