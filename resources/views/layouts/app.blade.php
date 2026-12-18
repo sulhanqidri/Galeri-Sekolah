@@ -133,27 +133,97 @@
         .app-mobile-menu {
             border: 1px solid var(--school-line);
             background: #fff;
-            box-shadow: 0 12px 30px rgba(33, 40, 34, .10);
-        }
-
-        .app-mobile-menu {
+            box-shadow: 0 18px 42px rgba(20, 48, 31, .18);
             transform-origin: top left;
-            animation: app-menu-enter .16s ease-out both;
         }
 
         .app-account-menu-panel {
-            animation: app-menu-enter .16s ease-out both;
+            transform-origin: top right;
+            box-shadow: 0 18px 42px rgba(20, 48, 31, .18);
         }
 
-        @keyframes app-menu-enter {
-            from { opacity: 0; transform: translateY(-.3rem) scale(.985); }
-            to { opacity: 1; transform: translateY(0) scale(1); }
+        details[data-header-menu="navigation"][open] > .app-mobile-menu {
+            animation: app-nav-menu-in .28s cubic-bezier(.2, .85, .25, 1) both;
+        }
+
+        details[data-header-menu="account"][open] > .app-account-menu-panel {
+            animation: app-profile-menu-in .26s cubic-bezier(.2, .85, .25, 1) both;
+        }
+
+        .app-mobile-menu > a {
+            animation: app-nav-item-in .24s ease-out both;
+        }
+
+        .app-mobile-menu > a:nth-child(1) { animation-delay: .025s; }
+        .app-mobile-menu > a:nth-child(2) { animation-delay: .05s; }
+        .app-mobile-menu > a:nth-child(3) { animation-delay: .075s; }
+        .app-mobile-menu > a:nth-child(4) { animation-delay: .1s; }
+        .app-mobile-menu > a:nth-child(5) { animation-delay: .125s; }
+
+        .app-mobile-menu > a,
+        .app-account-menu-panel a,
+        .app-account-menu-panel button {
+            transition: background-color .18s ease, color .18s ease, transform .18s ease;
+        }
+
+        .app-mobile-menu > a:active,
+        .app-account-menu-panel a:active,
+        .app-account-menu-panel button:active {
+            transform: scale(.985);
+        }
+
+        .app-mobile-menu-trigger svg {
+            transition: transform .24s cubic-bezier(.2, .8, .2, 1);
+        }
+
+        details[data-header-menu="navigation"][open] > .app-mobile-menu-trigger {
+            border-color: #B9CEBF;
+            background: #F3F8F4;
+            box-shadow: 0 5px 14px rgba(31, 92, 61, .12);
+        }
+
+        details[data-header-menu="navigation"][open] > .app-mobile-menu-trigger svg {
+            transform: rotate(90deg);
+        }
+
+        .app-account-chevron {
+            transition: transform .22s cubic-bezier(.2, .8, .2, 1);
+        }
+
+        details[data-header-menu="account"][open] > summary {
+            background: #F3F8F4;
+            box-shadow: 0 0 0 2px rgba(31, 92, 61, .08);
+        }
+
+        .app-account-menu-panel {
+            transform-origin: top right;
+        }
+
+        @keyframes app-nav-menu-in {
+            0% { opacity: 0; transform: translate3d(-.45rem, .55rem, 0) scale(.965); }
+            72% { opacity: 1; transform: translate3d(0, -.04rem, 0) scale(1.008); }
+            100% { opacity: 1; transform: translate3d(0, 0, 0) scale(1); }
+        }
+
+        @keyframes app-profile-menu-in {
+            0% { opacity: 0; transform: translate3d(.45rem, .45rem, 0) scale(.97); }
+            75% { opacity: 1; transform: translate3d(0, -.03rem, 0) scale(1.006); }
+            100% { opacity: 1; transform: translate3d(0, 0, 0) scale(1); }
+        }
+
+        @keyframes app-nav-item-in {
+            from { opacity: 0; transform: translateX(-.35rem); }
+            to { opacity: 1; transform: translateX(0); }
         }
 
         @media (prefers-reduced-motion: reduce) {
             .app-mobile-menu,
-            .app-account-menu-panel {
+            .app-account-menu-panel,
+            .app-mobile-menu > a,
+            .app-mobile-menu-trigger svg,
+            .app-account-chevron {
                 animation: none !important;
+                transition: none !important;
             }
         }
 
@@ -371,11 +441,11 @@
     <div class="min-h-screen min-w-0 lg:pl-64">
         <header class="app-topbar sticky top-0 z-20">
             <div class="mx-auto flex max-w-screen-2xl items-center gap-3 px-3 py-2.5 sm:gap-4 sm:px-6 sm:py-3.5 lg:px-8">
-                <details class="relative z-30 shrink-0 lg:hidden">
-                        <summary class="flex h-11 w-11 cursor-pointer list-none items-center justify-center rounded-xl border border-[#E1E8E1] bg-white text-[#1F5C3D] shadow-sm transition duration-200 hover:border-[#B9CEBF] hover:bg-[#F5F8F5] active:scale-[.97] focus:outline-none focus-visible:ring-2 focus-visible:ring-[#F4C84A]" aria-label="Buka menu navigasi">
+                <details class="relative z-30 shrink-0 lg:hidden" data-header-menu="navigation">
+                        <summary class="app-mobile-menu-trigger flex h-11 w-11 cursor-pointer list-none items-center justify-center rounded-xl border border-[#E1E8E1] bg-white text-[#1F5C3D] shadow-sm transition duration-200 hover:border-[#B9CEBF] hover:bg-[#F5F8F5] active:scale-[.97] focus:outline-none focus-visible:ring-2 focus-visible:ring-[#F4C84A]" aria-label="Buka menu navigasi" aria-controls="app-mobile-navigation" aria-expanded="false">
                             <svg class="h-5 w-5" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" aria-hidden="true"><path d="M4 7h16M4 12h16M4 17h16"/></svg>
                         </summary>
-                        <nav class="app-mobile-menu absolute left-0 top-full z-50 mt-3 flex w-64 max-w-[calc(100vw-1.5rem)] flex-col gap-1 rounded-2xl p-2.5" aria-label="Navigasi mobile">
+                        <nav id="app-mobile-navigation" class="app-mobile-menu absolute left-0 top-full z-50 mt-3 flex w-64 max-w-[calc(100vw-1.5rem)] flex-col gap-1 rounded-2xl p-2.5" aria-label="Navigasi mobile">
                             <a href="{{ route('dashboard') }}" class="min-h-11 rounded-xl px-3.5 py-3 text-sm {{ request()->routeIs('dashboard') ? 'bg-[#E7F4ED] font-semibold text-[#1F5C3D]' : 'text-[#626860] hover:bg-[#F5F8F5]' }}">Dashboard</a>
                             @if (config('events.enabled'))
                                 <a href="{{ route('public.gallery.index') }}" class="min-h-11 rounded-xl px-3.5 py-3 text-sm text-[#626860] hover:bg-[#F5F8F5]">Galeri publik</a>
@@ -404,8 +474,8 @@
                 </div>
 
                 <div class="ml-auto flex shrink-0 items-center gap-1 sm:gap-2">
-                    <details class="app-account-menu relative">
-                        <summary class="flex min-h-11 cursor-pointer list-none items-center gap-1.5 rounded-full p-0.5 pl-1 transition duration-200 hover:bg-[#F5F8F5] active:scale-[.98] focus:outline-none focus-visible:ring-2 focus-visible:ring-[#F4C84A] sm:gap-2 sm:pl-2" aria-label="Buka menu akun">
+                    <details class="app-account-menu relative" data-header-menu="account">
+                        <summary class="flex min-h-11 cursor-pointer list-none items-center gap-1.5 rounded-full p-0.5 pl-1 transition duration-200 hover:bg-[#F5F8F5] active:scale-[.98] focus:outline-none focus-visible:ring-2 focus-visible:ring-[#F4C84A] sm:gap-2 sm:pl-2" aria-label="Buka menu akun" aria-controls="app-account-menu-panel" aria-expanded="false">
                             <span class="hidden max-w-[150px] truncate text-xs font-medium text-[#6F786F] sm:inline">{{ $layoutUser->name }}</span>
                             <span class="flex h-10 w-10 shrink-0 items-center justify-center rounded-full border border-[#DCE3DD] bg-[#E7F4ED] text-sm font-semibold text-[#1F5C3D]">
                                 {{ Illuminate\Support\Str::upper(Illuminate\Support\Str::substr($layoutUser->name, 0, 1)) }}
@@ -413,7 +483,7 @@
                             <svg class="app-account-chevron mr-0.5 h-4 w-4 text-[#858D86]" viewBox="0 0 20 20" fill="none" aria-hidden="true"><path d="m5 7.5 5 5 5-5" stroke="currentColor" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round"/></svg>
                         </summary>
 
-                        <div class="app-account-menu-panel absolute right-0 top-full z-[60] mt-2 w-64 max-w-[calc(100vw-1.5rem)] overflow-hidden rounded-2xl border border-[#E4E8E3] bg-white shadow-[0_14px_38px_rgba(25,45,32,0.14)]">
+                        <div id="app-account-menu-panel" class="app-account-menu-panel absolute right-0 top-full z-[60] mt-2 w-64 max-w-[calc(100vw-1.5rem)] overflow-hidden rounded-2xl border border-[#E4E8E3] bg-white shadow-[0_14px_38px_rgba(25,45,32,0.14)]">
                             <div class="border-b border-[#E7EAE5] px-4 py-3.5">
                                 <p class="truncate text-sm font-semibold text-[#303832]">{{ $layoutUser->name }}</p>
                                 <p class="mt-0.5 truncate text-xs text-[#858D86]">{{ '@'.$layoutUser->username }}</p>
