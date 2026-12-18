@@ -12,7 +12,7 @@
 @php
     $layoutUser = auth()->user();
     $layoutRoles = $layoutUser->getRoleNames()->map(
-        fn ($role) => IlluminateSupportStr::headline($role)
+        fn ($role) => \Illuminate\Support\Str::headline($role)
     );
 @endphp
 
