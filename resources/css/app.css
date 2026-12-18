@@ -1,167 +1,36 @@
 @import 'tailwindcss';
 
 @source '../views/**/*.blade.php';
+
 @source '../../vendor/laravel/framework/src/Illuminate/Pagination/resources/views/*.blade.php';
 @source '../../storage/framework/views/*.php';
 
 @theme {
     --font-sans: 'Instrument Sans', ui-sans-serif, system-ui, sans-serif, 'Apple Color Emoji', 'Segoe UI Emoji',
         'Segoe UI Symbol', 'Noto Color Emoji';
-
-    /* Keep the neutral surface palette warm and aligned with the school identity. */
-    --color-slate-50: #f7f9f5;
-    --color-slate-100: #eff3ed;
-    --color-slate-200: #e1e9e0;
-    --color-slate-300: #c9d6ca;
-    --color-slate-400: #9aa89d;
-    --color-slate-500: #68796d;
-    --color-slate-600: #4c5f52;
-    --color-slate-700: #35483a;
-    --color-slate-800: #24372b;
-    --color-slate-900: #15281c;
-    --color-slate-950: #0b1c12;
-
-    /* Re-map the existing blue accents to the school green identity. */
-    --color-blue-50: #effaf3;
-    --color-blue-100: #dcf3e2;
-    --color-blue-200: #bce7c9;
-    --color-blue-300: #8ed5a5;
-    --color-blue-400: #5dbb7d;
-    --color-blue-500: #329b5a;
-    --color-blue-600: #237f48;
-    --color-blue-700: #1c683c;
-    --color-blue-800: #195333;
-    --color-blue-900: #16452d;
-    --color-blue-950: #09291a;
-
-    /* Indigo and violet accents become warm gold tones. */
-    --color-indigo-50: #fffbeb;
-    --color-indigo-100: #fef3c7;
-    --color-indigo-200: #fde68a;
-    --color-indigo-300: #fcd34d;
-    --color-indigo-400: #fbbf24;
-    --color-indigo-500: #f59e0b;
-    --color-indigo-600: #d97706;
-    --color-indigo-700: #b45309;
-    --color-indigo-800: #92400e;
-    --color-indigo-900: #78350f;
-    --color-indigo-950: #451a03;
-
-    --color-violet-50: #fefce8;
-    --color-violet-100: #fef9c3;
-    --color-violet-200: #fef08a;
-    --color-violet-300: #fde047;
-    --color-violet-400: #facc15;
-    --color-violet-500: #eab308;
-    --color-violet-600: #ca8a04;
-    --color-violet-700: #a16207;
-    --color-violet-800: #854d0e;
-    --color-violet-900: #713f12;
-    --color-violet-950: #422006;
-}
-
-@layer base {
-    html {
-        background: #f6f8f3;
-        scroll-behavior: smooth;
-    }
-
-    body {
-        font-family: var(--font-sans);
-        text-rendering: optimizeLegibility;
-        -webkit-font-smoothing: antialiased;
-    }
-
-    ::selection {
-        color: #123c29;
-        background: rgba(245, 190, 65, 0.32);
-    }
-
-    :focus-visible {
-        outline: 3px solid rgba(29, 105, 61, 0.35);
-        outline-offset: 2px;
-    }
-
-    table {
-        border-collapse: separate;
-        border-spacing: 0;
-    }
-}
-
-@layer components {
-    .gs-card {
-        border: 1px solid rgba(148, 163, 184, 0.22);
-        border-radius: 1.25rem;
-        background: #fff;
-        box-shadow: 0 8px 24px rgba(20, 54, 34, 0.045);
-    }
 }
 
 
-/* Consistent page surfaces and form controls across all Blade screens. */
-body[class*="bg-slate-50"],
-body[class*="bg-slate-100"],
-body[class*="bg-[#f5f7fb]"] {
-    background-color: #f6f8f3;
-    background-image: radial-gradient(circle at 10% 0%, rgba(220, 243, 226, 0.34), transparent 28rem);
-}
-
-input:not([type="checkbox"]):not([type="radio"]),
-select,
-textarea {
-    border-color: #d7e1d6;
-    border-radius: 0.85rem;
-    background-color: #fff;
-    transition: border-color 160ms ease, box-shadow 160ms ease;
-}
-
-input:not([type="checkbox"]):not([type="radio"]):focus,
-select:focus,
-textarea:focus {
-    border-color: #237f48;
-    box-shadow: 0 0 0 3px rgba(35, 127, 72, 0.12);
-    outline: none;
-}
-
-.rounded-2xl.border.border-slate-200.bg-white,
-.rounded-2xl.border.border-slate-200\/80.bg-white {
-    border-color: #e1e9e0;
-    box-shadow: 0 8px 24px rgba(20, 54, 34, 0.045);
-}
-
-button:disabled {
-    cursor: not-allowed;
-    opacity: 0.58;
-}
-
-@media (prefers-reduced-motion: no-preference) {
-    main {
-        animation: gs-page-enter 360ms ease-out both;
+/* Page entrance motion, adapted directly from BillingKelas. */
+@keyframes page-rise-in {
+    from {
+        opacity: 0;
+        transform: translateY(14px);
     }
 
-    @keyframes gs-page-enter {
-        from {
-            opacity: 0;
-            transform: translateY(7px);
-        }
-
-        to {
-            opacity: 1;
-            transform: translateY(0);
-        }
+    to {
+        opacity: 1;
+        transform: translateY(0);
     }
+}
+
+/* Every screen uses its main content as the single animated page wrapper. */
+main {
+    animation: page-rise-in .48s cubic-bezier(.2, .75, .25, 1) both;
 }
 
 @media (prefers-reduced-motion: reduce) {
-    html {
-        scroll-behavior: auto;
-    }
-
-    *,
-    *::before,
-    *::after {
-        animation-duration: 0.01ms !important;
-        animation-iteration-count: 1 !important;
-        transition-duration: 0.01ms !important;
+    main {
+        animation: none !important;
     }
 }

@@ -1,99 +1,107 @@
 const initPublicGalleryLightbox = () => {
     const modal = document.querySelector('#public-gallery-lightbox');
-
-    if (!modal || modal.dataset.initialized === 'true') {
-        return;
-    }
+    if (!modal || modal.dataset.initialized === 'true') return;
 
     const triggers = Array.from(document.querySelectorAll('[data-gallery-open]'));
     const image = modal.querySelector('[data-gallery-image]');
+    const imageError = modal.querySelector('[data-gallery-image-error]');
     const caption = modal.querySelector('[data-gallery-caption]');
     const counter = modal.querySelector('[data-gallery-counter]');
     const closeButton = modal.querySelector('[data-gallery-close]');
     const previousButton = modal.querySelector('[data-gallery-prev]');
     const nextButton = modal.querySelector('[data-gallery-next]');
 
-    if (!triggers.length || !image || !caption || !counter) {
-        return;
+    if (!triggers.length || !image || !caption || !counter) return;
+
+    // main has an entrance transform, which would trap position:fixed inside its box.
+    // Move the lightbox to body so it covers the actual viewport and sits above the sticky navbar.
+    if (modal.parentElement !== document.body) {
+        document.body.appendChild(modal);
     }
 
     modal.dataset.initialized = 'true';
 
     let activeIndex = 0;
     let previouslyFocusedElement = null;
+    let isOpen = false;
 
     const preloadImage = (index) => {
-        if (triggers.length < 2) {
-            return;
-        }
-
-        const nextIndex = (index + 1) % triggers.length;
-        const previousIndex = (index - 1 + triggers.length) % triggers.length;
-
-        [nextIndex, previousIndex].forEach((itemIndex) => {
-            const preload = new Image();
-            preload.src = triggers[itemIndex].dataset.gallerySrc;
-        });
+        if (triggers.length < 2) return;
+        [(index + 1) % triggers.length, (index - 1 + triggers.length) % triggers.length]
+            .forEach((itemIndex) => {
+                const source = triggers[itemIndex].dataset.gallerySrc;
+                if (!source) return;
+                const preload = new Image();
+                preload.src = source;
+            });
     };
 
     const showImage = (index) => {
+        if (!triggers.length) return;
         activeIndex = (index + triggers.length) % triggers.length;
-
         const trigger = triggers[activeIndex];
-        image.src = trigger.dataset.gallerySrc;
-        image.alt = trigger.dataset.galleryAlt || 'Dokumentasi foto';
-        caption.textContent = trigger.dataset.galleryCaption || trigger.dataset.galleryAlt || 'Dokumentasi foto';
+        const source = trigger.dataset.gallerySrc;
+
+        caption.textContent = trigger.dataset.galleryCaption
+            || trigger.dataset.galleryAlt || 'Dokumentasi foto';
         counter.textContent = (activeIndex + 1) + ' / ' + triggers.length;
 
-        const hasMultipleImages = triggers.length > 1;
-        previousButton.hidden = !hasMultipleImages;
-        nextButton.hidden = !hasMultipleImages;
+        image.classList.add('opacity-0');
+        image.classList.remove('hidden');
+        imageError?.classList.add('hidden');
+        image.onload = () => image.classList.remove('opacity-0');
+        image.onerror = () => {
+            image.classList.add('hidden');
+            imageError?.classList.remove('hidden');
+            caption.textContent = 'Foto tidak dapat dimuat. Silakan coba foto berikutnya.';
+        };
+        image.alt = trigger.dataset.galleryAlt || 'Dokumentasi foto';
+        image.src = source || '';
 
+        const multiple = triggers.length > 1;
+        if (previousButton) previousButton.hidden = !multiple;
+        if (nextButton) nextButton.hidden = !multiple;
         preloadImage(activeIndex);
     };
 
     const open = (trigger) => {
+        const index = triggers.indexOf(trigger);
+        if (index < 0) return;
         previouslyFocusedElement = trigger;
-        showImage(triggers.indexOf(trigger));
-
-        modal.hidden = false;
+        isOpen = true;
+        modal.removeAttribute('hidden');
         modal.classList.remove('hidden');
         modal.classList.add('flex');
         modal.setAttribute('aria-hidden', 'false');
         document.body.classList.add('overflow-hidden');
-
+        showImage(index);
         closeButton?.focus();
     };
 
     const close = () => {
-        if (modal.hidden) {
-            return;
-        }
-
-        modal.hidden = true;
-        modal.classList.add('hidden');
+        if (!isOpen) return;
+        isOpen = false;
         modal.classList.remove('flex');
+        modal.classList.add('hidden');
+        modal.setAttribute('hidden', '');
         modal.setAttribute('aria-hidden', 'true');
         document.body.classList.remove('overflow-hidden');
-
-        image.src = '';
+        image.onload = null;
+        image.onerror = null;
+        image.removeAttribute('src');
+        image.classList.remove('opacity-0', 'hidden');
+        imageError?.classList.add('hidden');
         previouslyFocusedElement?.focus();
     };
 
-    triggers.forEach((trigger) => {
-        trigger.addEventListener('click', () => open(trigger));
-    });
-
+    triggers.forEach((trigger) => trigger.addEventListener('click', () => open(trigger)));
     closeButton?.addEventListener('click', close);
     modal.querySelector('[data-gallery-backdrop]')?.addEventListener('click', close);
     previousButton?.addEventListener('click', () => showImage(activeIndex - 1));
     nextButton?.addEventListener('click', () => showImage(activeIndex + 1));
 
     document.addEventListener('keydown', (event) => {
-        if (modal.hidden) {
-            return;
-        }
-
+        if (!isOpen) return;
         if (event.key === 'Escape') {
             event.preventDefault();
             close();

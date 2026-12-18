@@ -9,79 +9,75 @@
     $featuredMedia = $featuredAlbum?->media->first();
 @endphp
 
-<div class="flex flex-wrap items-center justify-between gap-3">
-    <a href="{{ route('public.gallery.index') }}" class="inline-flex items-center gap-2 text-sm font-bold text-blue-700 transition hover:text-blue-900">
-        <span aria-hidden="true">←</span> Galeri publik
-    </a>
-    <span class="rounded-full border border-emerald-200 bg-emerald-50 px-3.5 py-2 text-xs font-bold text-emerald-700">Dokumentasi publik</span>
-</div>
+<nav aria-label="Breadcrumb" class="flex items-center gap-2 text-xs font-semibold text-stone-500">
+    <a href="{{ route('public.gallery.index') }}" class="transition hover:text-[color:var(--smkn-kretek)]">Galeri</a>
+    <span class="text-[color:var(--smkn-gold-deep)]">/</span>
+    <span class="max-w-[65vw] truncate text-[color:var(--smkn-kretek-deep)]">{{ $event->title }}</span>
+</nav>
 
-<section class="relative isolate overflow-hidden rounded-[2rem] bg-slate-950 shadow-xl shadow-slate-900/10">
+<section class="relative isolate flex min-h-[330px] items-end overflow-hidden rounded-2xl bg-[color:var(--smkn-kretek-deep)] sm:min-h-[400px]">
     @if ($featuredMedia)
-        <img src="{{ route('public.gallery.media.file', [$event, $featuredAlbum, $featuredMedia, 'thumbnail']) }}"
+        <img src="{{ route('public.gallery.media.file', [$event, $featuredAlbum, $featuredMedia, 'web']) }}"
              alt="{{ $featuredMedia->caption ?: ($featuredMedia->title ?: 'Dokumentasi '.$event->title) }}"
+             fetchpriority="high"
              class="absolute inset-0 -z-20 h-full w-full object-cover">
-        <div class="absolute inset-0 -z-10 bg-gradient-to-r from-slate-950 via-slate-950/80 to-slate-950/20"></div>
+        <div class="absolute inset-0 -z-10 bg-gradient-to-r from-[color:var(--smkn-kretek-deep)]/90 via-[color:var(--smkn-kretek-deep)]/55 to-[color:var(--smkn-kretek-deep)]/15"></div>
+        <div class="absolute inset-0 -z-10 bg-gradient-to-t from-[color:var(--smkn-kretek-deep)]/65 via-transparent to-transparent"></div>
     @else
-        <div class="absolute inset-0 -z-10 bg-[radial-gradient(circle_at_80%_20%,_rgba(59,130,246,.45),_transparent_35%),linear-gradient(120deg,#0f172a,#172554,#312e81)]"></div>
+        <div class="absolute inset-0 -z-10 bg-[linear-gradient(135deg,#0D2B1D,#1F5C3D)]"></div>
     @endif
-    <div class="max-w-3xl px-6 py-10 sm:px-10 sm:py-14 lg:px-12 lg:py-16">
-        <p class="text-[11px] font-extrabold uppercase tracking-[0.2em] text-blue-200">Kegiatan sekolah</p>
-        <h1 class="mt-3 break-words text-3xl font-black leading-tight tracking-tight text-white sm:text-4xl lg:text-5xl">{{ $event->title }}</h1>
-        <p class="mt-4 max-w-2xl whitespace-pre-line text-sm leading-7 text-blue-50/85 sm:text-base">
-            {{ $event->description ?: 'Dokumentasi kegiatan SMKN 1 Krangkeng.' }}
-        </p>
-        <div class="mt-8 flex flex-wrap gap-3 text-xs font-semibold text-white">
-            <span class="rounded-full border border-white/20 bg-white/10 px-4 py-2.5 backdrop-blur">Mulai · {{ $event->starts_at?->format('d M Y, H:i') ?? '—' }}</span>
-            <span class="rounded-full border border-white/20 bg-white/10 px-4 py-2.5 backdrop-blur">Selesai · {{ $event->ends_at?->format('d M Y, H:i') ?? '—' }}</span>
-            <span class="rounded-full border border-white/20 bg-white/10 px-4 py-2.5 backdrop-blur">{{ $albums->count() }} album publik</span>
+    <div class="relative z-10 w-full px-6 py-8 sm:px-9 sm:py-10">
+        <p class="text-[10px] font-extrabold uppercase tracking-[.18em] text-[color:var(--smkn-gold)]">Kegiatan sekolah</p>
+        <h1 class="mt-3 max-w-4xl break-words text-3xl font-extrabold leading-tight tracking-[-.04em] text-white sm:text-4xl lg:text-5xl">{{ $event->title }}</h1>
+        <p class="mt-4 max-w-2xl whitespace-pre-line text-sm leading-6 text-white/80">{{ $event->description ?: 'Dokumentasi kegiatan SMKN 1 Krangkeng.' }}</p>
+        <div class="mt-6 flex flex-wrap items-center gap-3 text-[11px] font-bold text-white/85">
+            <span class="rounded-md border border-white/20 bg-black/15 px-3 py-2">{{ $event->starts_at?->format('d M Y') ?? 'Tanggal kegiatan' }}</span>
+            <span class="rounded-md border border-white/20 bg-black/15 px-3 py-2">{{ $albums->count() }} album publik</span>
+            <a href="#daftar-album" class="rounded-md bg-[color:var(--smkn-gold)] px-3 py-2 text-[color:var(--smkn-kretek-deep)] transition hover:bg-white">Lihat album ↓</a>
         </div>
     </div>
 </section>
 
-<section class="space-y-6">
-    <div class="flex flex-wrap items-end justify-between gap-4">
+<section id="daftar-album" class="scroll-mt-24">
+    <div class="mb-6 flex flex-wrap items-end justify-between gap-3">
         <div>
-            <p class="text-[11px] font-extrabold uppercase tracking-[0.2em] text-blue-700">Koleksi dokumentasi</p>
-            <h2 class="mt-2 text-2xl font-black tracking-tight text-slate-950 sm:text-3xl">Pilih album</h2>
-            <p class="mt-2 text-sm text-slate-500">Buka album untuk melihat foto dan video kegiatan.</p>
+            <p class="gallery-eyebrow">Koleksi kegiatan</p>
+            <h2 class="gallery-heading mt-2">Album dokumentasi</h2>
+            <p class="mt-2 text-sm gallery-muted">Pilih album untuk melihat foto dan video.</p>
         </div>
-        <span class="rounded-full border border-slate-200 bg-white px-4 py-2 text-xs font-semibold text-slate-600">{{ $albums->count() }} album</span>
+        <p class="rounded-lg border gallery-line bg-white px-3 py-2 text-[11px] font-bold uppercase tracking-[.1em] text-stone-600">{{ $albums->count() }} album</p>
     </div>
 
     <div class="grid gap-5 sm:grid-cols-2 xl:grid-cols-3">
         @forelse ($albums as $album)
             @php $coverMedia = $album->media->first(); @endphp
-            <article class="group overflow-hidden rounded-[1.5rem] border border-slate-200/80 bg-white shadow-sm transition duration-300 hover:-translate-y-1 hover:shadow-xl hover:shadow-blue-950/10">
-                <a href="{{ route('public.gallery.album', [$event, $album]) }}" class="relative block aspect-[16/10] overflow-hidden bg-gradient-to-br from-blue-100 to-indigo-100">
+            <article class="gallery-card group">
+                <a href="{{ route('public.gallery.album', [$event, $album]) }}" class="gallery-photo aspect-[4/3]">
                     @if ($coverMedia)
                         <img src="{{ route('public.gallery.media.file', [$event, $album, $coverMedia, 'thumbnail']) }}"
                              alt="{{ $coverMedia->caption ?: ($coverMedia->title ?: 'Sampul album '.$album->title) }}"
-                             loading="lazy"
-                             class="h-full w-full object-cover transition duration-700 group-hover:scale-105">
+                             loading="lazy">
                     @else
-                        <div class="absolute inset-0 bg-[radial-gradient(circle_at_75%_25%,_rgba(59,130,246,.3),_transparent_32%),linear-gradient(135deg,#dbeafe,#e0e7ff)]"></div>
-                        <span class="absolute bottom-3 left-5 text-7xl font-black tracking-tighter text-blue-900/10">GS</span>
+                        <div class="absolute inset-0 bg-[linear-gradient(135deg,#e6ecdf,#c4d5c5)]"></div>
+                        <span class="absolute bottom-4 left-5 text-6xl font-black text-[color:var(--smkn-kretek)]/20">GS</span>
                     @endif
-                    <div class="absolute inset-0 bg-gradient-to-t from-slate-950/55 via-transparent to-transparent"></div>
-                    <span class="absolute left-4 top-4 rounded-full bg-white/90 px-3 py-1.5 text-[10px] font-extrabold uppercase tracking-wider text-blue-800">Album publik</span>
-                    <span class="absolute bottom-4 right-4 rounded-full bg-slate-950/50 px-3 py-1.5 text-xs font-semibold text-white backdrop-blur">{{ $album->public_media_count }} media</span>
+                    <span class="absolute left-3 top-3 rounded-md bg-[color:var(--smkn-cream)]/95 px-2.5 py-1.5 text-[9px] font-extrabold uppercase tracking-[.1em] text-[color:var(--smkn-kretek-deep)]">Album publik</span>
+                    <span class="absolute bottom-3 right-3 rounded-md bg-[color:var(--smkn-kretek-deep)]/85 px-2.5 py-1.5 text-[9px] font-bold uppercase tracking-[.1em] text-white">{{ number_format($album->public_media_count, 0, ',', '.') }} media</span>
                 </a>
-                <div class="p-5">
-                    <h3 class="break-words text-lg font-extrabold tracking-tight text-slate-950">{{ $album->title }}</h3>
-                    <p class="mt-2 min-h-12 whitespace-pre-line text-sm leading-6 text-slate-500">
-                        {{ $album->description ?: 'Dokumentasi foto dan video kegiatan.' }}
-                    </p>
-                    <a href="{{ route('public.gallery.album', [$event, $album]) }}" class="mt-5 inline-flex w-full items-center justify-between rounded-xl border border-blue-200 px-4 py-3 text-sm font-bold text-blue-700 transition hover:border-blue-700 hover:bg-blue-50">
-                        Buka album
-                        <span aria-hidden="true" class="text-lg leading-none transition group-hover:translate-x-1">→</span>
-                    </a>
+                <div class="flex items-start justify-between gap-3 p-4 sm:p-5">
+                    <div class="min-w-0">
+                        <h3 class="line-clamp-2 text-base font-extrabold leading-snug text-[color:var(--smkn-kretek-deep)]">{{ $album->title }}</h3>
+                        <p class="mt-2 line-clamp-2 text-[13px] leading-5 text-stone-600">{{ $album->description ?: 'Dokumentasi foto dan video kegiatan.' }}</p>
+                        <a href="{{ route('public.gallery.album', [$event, $album]) }}" class="mt-4 inline-flex items-center gap-2 text-xs font-extrabold text-[color:var(--smkn-kretek)] transition group-hover:gap-3">
+                            Buka album <span aria-hidden="true">→</span>
+                        </a>
+                    </div>
                 </div>
             </article>
         @empty
-            <div class="col-span-full rounded-[1.5rem] border border-dashed border-slate-300 bg-white px-6 py-12 text-center">
-                <p class="font-semibold text-slate-800">Belum ada album yang dipublikasikan.</p>
-                <p class="mt-2 text-sm text-slate-500">Album akan tampil setelah memiliki media yang sudah disetujui dan dipublikasikan.</p>
+            <div class="col-span-full rounded-2xl border border-dashed gallery-line bg-white py-14 text-center">
+                <h3 class="text-lg font-bold text-[color:var(--smkn-kretek-deep)]">Belum ada album publik</h3>
+                <p class="mt-2 text-sm text-stone-500">Album akan tampil setelah dokumentasinya dipublikasikan.</p>
             </div>
         @endforelse
     </div>

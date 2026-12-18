@@ -5,13 +5,16 @@
     <meta name="viewport" content="width=device-width, initial-scale=1">
     <meta name="csrf-token" content="{{ csrf_token() }}">
     <title>Masuk - {{ config('app.name', 'Galeri Sekolah') }}</title>
+    <meta name="theme-color" content="#0D2B1D">
+    <link rel="icon" type="image/svg+xml" href="{{ asset('favicon.svg') }}">
     @vite(['resources/css/app.css', 'resources/js/app.js'])
 </head>
-<body class="min-h-screen bg-slate-100 text-slate-900">
+<body class="min-h-screen bg-[#FBF8F0] text-slate-900">
     <main class="flex min-h-screen items-center justify-center px-4 py-10">
-        <section class="w-full max-w-md rounded-2xl bg-white p-8 shadow-lg">
+        <section class="w-full max-w-md rounded-2xl border border-[#E7EAE5] bg-white p-8 shadow-[0_18px_50px_rgba(13,43,29,0.08)]">
             <div class="mb-8 text-center">
-                <p class="text-sm font-semibold uppercase tracking-widest text-blue-700">
+                <div class="mb-5 flex justify-center"><img src="{{ asset('images/crest-smkn1-krangkeng.webp') }}" alt="Lambang SMKN 1 Krangkeng" width="96" height="104" decoding="async" class="h-24 w-auto object-contain"></div>
+                <p class="text-sm font-semibold uppercase tracking-widest text-[#1F5C3D]">
                     SMKN 1 Krangkeng
                 </p>
                 <h1 class="mt-3 text-3xl font-bold tracking-tight">
@@ -23,7 +26,7 @@
             </div>
 
             @if (session('status'))
-                <div role="status" class="mb-5 rounded-lg bg-blue-50 p-4 text-sm text-blue-800">
+                <div role="status" class="mb-5 rounded-lg bg-[#E7F4ED] p-4 text-sm text-[#143E2A]">
                     {{ session('status') }}
                 </div>
             @endif
@@ -56,7 +59,7 @@
                         autocomplete="username"
                         autocapitalize="none"
                         spellcheck="false"
-                        class="w-full rounded-lg border border-slate-300 px-4 py-3 outline-none transition focus:border-blue-600 focus:ring-2 focus:ring-blue-100"
+                        class="w-full rounded-lg border border-slate-300 px-4 py-3 outline-none transition focus:border-[#1F5C3D] focus:ring-2 focus:ring-[#E7F4ED]"
                     >
                 </div>
 
@@ -70,7 +73,7 @@
                         type="password"
                         required
                         autocomplete="current-password"
-                        class="w-full rounded-lg border border-slate-300 px-4 py-3 outline-none transition focus:border-blue-600 focus:ring-2 focus:ring-blue-100"
+                        class="w-full rounded-lg border border-slate-300 px-4 py-3 outline-none transition focus:border-[#1F5C3D] focus:ring-2 focus:ring-[#E7F4ED]"
                     >
                 </div>
 
@@ -79,14 +82,14 @@
                         type="checkbox"
                         name="remember"
                         value="1"
-                        class="rounded border-slate-300 text-blue-700 focus:ring-blue-600"
+                        class="rounded border-slate-300 text-[#1F5C3D] focus:ring-[#1F5C3D]"
                     >
                     Ingat saya
                 </label>
 
                 <button
                     type="submit"
-                    class="w-full rounded-lg bg-blue-700 px-4 py-3 font-semibold text-white transition hover:bg-blue-800 focus:outline-none focus:ring-2 focus:ring-blue-600 focus:ring-offset-2"
+                    class="w-full rounded-lg bg-[#1F5C3D] px-4 py-3 font-semibold text-white transition hover:bg-[#0D2B1D] focus:outline-none focus:ring-2 focus:ring-[#1F5C3D] focus:ring-offset-2"
                 >
                     Masuk
                 </button>
