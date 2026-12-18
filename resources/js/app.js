@@ -115,6 +115,64 @@ const initPublicGalleryLightbox = () => {
     });
 };
 
+const initResponsiveHeaderMenus = () => {
+    const menus = Array.from(document.querySelectorAll('details[data-header-menu]'));
+
+    if (!menus.length) return;
+
+    const syncExpanded = (menu) => {
+        menu.querySelector(':scope > summary')
+            ?.setAttribute('aria-expanded', String(menu.open));
+    };
+
+    menus.forEach((menu) => {
+        if (menu.dataset.initialized === 'true') return;
+
+        const summary = menu.querySelector(':scope > summary');
+        if (!summary) return;
+
+        menu.dataset.initialized = 'true';
+
+        // Keep the navigation menu and account menu mutually exclusive.
+        summary.addEventListener('click', () => {
+            if (menu.open) return;
+
+            menus.forEach((otherMenu) => {
+                if (otherMenu === menu || !otherMenu.open) return;
+
+                otherMenu.open = false;
+                syncExpanded(otherMenu);
+            });
+        });
+
+        menu.addEventListener('toggle', () => syncExpanded(menu));
+        syncExpanded(menu);
+    });
+
+    // Close open panels when the user taps anywhere outside their controls.
+    document.addEventListener('click', (event) => {
+        menus.forEach((menu) => {
+            if (!menu.open || menu.contains(event.target)) return;
+
+            menu.open = false;
+            syncExpanded(menu);
+        });
+    });
+
+    // Escape closes the active panel and returns focus to its trigger.
+    document.addEventListener('keydown', (event) => {
+        if (event.key !== 'Escape') return;
+
+        const activeMenu = menus.find((menu) => menu.open);
+        if (!activeMenu) return;
+
+        event.preventDefault();
+        activeMenu.open = false;
+        syncExpanded(activeMenu);
+        activeMenu.querySelector(':scope > summary')?.focus();
+    });
+};
+
 const initMediaUploadForm = () => {
     const form = document.querySelector('[data-media-upload-form]');
 
@@ -188,6 +246,7 @@ const initMediaUploadForm = () => {
 };
 
 const initializePublicPages = () => {
+    initResponsiveHeaderMenus();
     initPublicGalleryLightbox();
     initMediaUploadForm();
 };
