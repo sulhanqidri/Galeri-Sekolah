@@ -371,7 +371,7 @@
     <div class="min-h-screen min-w-0 lg:pl-64">
         <header class="app-topbar sticky top-0 z-20">
             <div class="mx-auto flex max-w-screen-2xl items-center gap-3 px-3 py-2.5 sm:gap-4 sm:px-6 sm:py-3.5 lg:px-8">
-                                    <details class="relative z-30 shrink-0 lg:hidden">
+                <details class="relative z-30 shrink-0 lg:hidden">
                         <summary class="flex h-11 w-11 cursor-pointer list-none items-center justify-center rounded-xl border border-[#E1E8E1] bg-white text-[#1F5C3D] shadow-sm transition duration-200 hover:border-[#B9CEBF] hover:bg-[#F5F8F5] active:scale-[.97] focus:outline-none focus-visible:ring-2 focus-visible:ring-[#F4C84A]" aria-label="Buka menu navigasi">
                             <svg class="h-5 w-5" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" aria-hidden="true"><path d="M4 7h16M4 12h16M4 17h16"/></svg>
                         </summary>
@@ -390,7 +390,7 @@
                                 @endcan
                             @endcan
                         </nav>
-                    </details>
+                </details>
 
                 <div class="flex min-w-0 flex-1 items-center gap-2.5 sm:gap-3">
                     <img src="{{ asset('images/crest-smkn1-krangkeng.webp') }}" alt="Lambang SMKN 1 Krangkeng" width="40" height="44" decoding="async" class="h-9 w-9 shrink-0 object-contain sm:h-10 sm:w-10 lg:hidden">
@@ -403,9 +403,7 @@
                     </div>
                 </div>
 
-                <div class="ml-auto flex items-center gap-2">
-
-
+                <div class="ml-auto flex shrink-0 items-center gap-1 sm:gap-2">
                     <details class="app-account-menu relative">
                         <summary class="flex min-h-11 cursor-pointer list-none items-center gap-1.5 rounded-full p-0.5 pl-1 transition duration-200 hover:bg-[#F5F8F5] active:scale-[.98] focus:outline-none focus-visible:ring-2 focus-visible:ring-[#F4C84A] sm:gap-2 sm:pl-2" aria-label="Buka menu akun">
                             <span class="hidden max-w-[150px] truncate text-xs font-medium text-[#6F786F] sm:inline">{{ $layoutUser->name }}</span>
