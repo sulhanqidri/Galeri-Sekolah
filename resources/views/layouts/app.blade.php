@@ -136,6 +136,27 @@
             box-shadow: 0 12px 30px rgba(33, 40, 34, .10);
         }
 
+        .app-mobile-menu {
+            transform-origin: top left;
+            animation: app-menu-enter .16s ease-out both;
+        }
+
+        .app-account-menu-panel {
+            animation: app-menu-enter .16s ease-out both;
+        }
+
+        @keyframes app-menu-enter {
+            from { opacity: 0; transform: translateY(-.3rem) scale(.985); }
+            to { opacity: 1; transform: translateY(0) scale(1); }
+        }
+
+        @media (prefers-reduced-motion: reduce) {
+            .app-mobile-menu,
+            .app-account-menu-panel {
+                animation: none !important;
+            }
+        }
+
         .app-main-card {
             border: 1px solid var(--school-line);
             background: #fff;
@@ -349,9 +370,30 @@
 
     <div class="min-h-screen min-w-0 lg:pl-64">
         <header class="app-topbar sticky top-0 z-20">
-            <div class="mx-auto flex max-w-screen-2xl items-center justify-between gap-4 px-4 py-3.5 sm:px-6 lg:px-8">
-                <div class="flex min-w-0 items-center gap-3">
-                    <img src="{{ asset('images/crest-smkn1-krangkeng.webp') }}" alt="Lambang SMKN 1 Krangkeng" width="40" height="44" decoding="async" class="h-10 w-10 shrink-0 object-contain lg:hidden">
+            <div class="mx-auto flex max-w-screen-2xl items-center gap-3 px-3 py-2.5 sm:gap-4 sm:px-6 sm:py-3.5 lg:px-8">
+                                    <details class="relative z-30 shrink-0 lg:hidden">
+                        <summary class="flex h-11 w-11 cursor-pointer list-none items-center justify-center rounded-xl border border-[#E1E8E1] bg-white text-[#1F5C3D] shadow-sm transition duration-200 hover:border-[#B9CEBF] hover:bg-[#F5F8F5] active:scale-[.97] focus:outline-none focus-visible:ring-2 focus-visible:ring-[#F4C84A]" aria-label="Buka menu navigasi">
+                            <svg class="h-5 w-5" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" aria-hidden="true"><path d="M4 7h16M4 12h16M4 17h16"/></svg>
+                        </summary>
+                        <nav class="app-mobile-menu absolute left-0 top-full z-50 mt-3 flex w-64 max-w-[calc(100vw-1.5rem)] flex-col gap-1 rounded-2xl p-2.5" aria-label="Navigasi mobile">
+                            <a href="{{ route('dashboard') }}" class="min-h-11 rounded-xl px-3.5 py-3 text-sm {{ request()->routeIs('dashboard') ? 'bg-[#E7F4ED] font-semibold text-[#1F5C3D]' : 'text-[#626860] hover:bg-[#F5F8F5]' }}">Dashboard</a>
+                            @if (config('events.enabled'))
+                                <a href="{{ route('public.gallery.index') }}" class="min-h-11 rounded-xl px-3.5 py-3 text-sm text-[#626860] hover:bg-[#F5F8F5]">Galeri publik</a>
+                            @endif
+                            @if ($layoutCanSeeEvents)
+                                <a href="{{ route('events.index') }}" class="min-h-11 rounded-xl px-3.5 py-3 text-sm {{ request()->routeIs('events.*') ? 'bg-[#E7F4ED] font-semibold text-[#1F5C3D]' : 'text-[#626860] hover:bg-[#F5F8F5]' }}">Kegiatan</a>
+                            @endif
+                            @can('users.view')
+                                <a href="{{ route('admin.accounts.index') }}" class="min-h-11 rounded-xl px-3.5 py-3 text-sm {{ request()->routeIs('admin.accounts.*') ? 'bg-[#E7F4ED] font-semibold text-[#1F5C3D]' : 'text-[#626860] hover:bg-[#F5F8F5]' }}">Manajemen akun</a>
+                                @can('users.create')
+                                    <a href="{{ route('admin.accounts.import') }}" class="min-h-10 rounded-xl px-6 py-2.5 text-xs text-[#777C75] hover:bg-[#F5F8F5]">Import akun</a>
+                                @endcan
+                            @endcan
+                        </nav>
+                    </details>
+
+                <div class="flex min-w-0 flex-1 items-center gap-2.5 sm:gap-3">
+                    <img src="{{ asset('images/crest-smkn1-krangkeng.webp') }}" alt="Lambang SMKN 1 Krangkeng" width="40" height="44" decoding="async" class="h-9 w-9 shrink-0 object-contain sm:h-10 sm:w-10 lg:hidden">
                     <div class="min-w-0">
                         <p class="text-[10px] font-semibold uppercase tracking-[.14em] text-[#1F5C3D]">@yield('page-kicker', 'SMKN 1 Krangkeng')</p>
                         <h1 class="mt-0.5 truncate text-lg font-semibold tracking-tight text-[#292D29]">@yield('page-title', 'Dashboard')</h1>
@@ -362,37 +404,18 @@
                 </div>
 
                 <div class="ml-auto flex items-center gap-2">
-                    <details class="relative sm:hidden">
-                        <summary class="flex h-9 w-9 cursor-pointer list-none items-center justify-center rounded-lg border border-[#E7E8E2] bg-white text-[#4B554C] transition hover:border-[#B9CEBF] hover:bg-[#F5F8F5] focus:outline-none focus-visible:ring-2 focus-visible:ring-[#F4C84A]" aria-label="Buka menu navigasi">
-                            <svg class="h-4 w-4" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" aria-hidden="true"><path d="M4 7h16M4 12h16M4 17h16"/></svg>
-                        </summary>
-                        <nav class="app-mobile-menu absolute right-0 top-11 z-50 flex w-60 flex-col gap-1 rounded-xl p-2" aria-label="Navigasi mobile">
-                            <a href="{{ route('dashboard') }}" class="rounded-lg px-3 py-2.5 text-sm {{ request()->routeIs('dashboard') ? 'bg-[#E7F4ED] font-semibold text-[#1F5C3D]' : 'text-[#626860] hover:bg-[#F5F8F5]' }}">Dashboard</a>
-                            @if (config('events.enabled'))
-                                <a href="{{ route('public.gallery.index') }}" class="rounded-lg px-3 py-2.5 text-sm text-[#626860] hover:bg-[#F5F8F5]">Galeri publik</a>
-                            @endif
-                            @if ($layoutCanSeeEvents)
-                                <a href="{{ route('events.index') }}" class="rounded-lg px-3 py-2.5 text-sm {{ request()->routeIs('events.*') ? 'bg-[#E7F4ED] font-semibold text-[#1F5C3D]' : 'text-[#626860] hover:bg-[#F5F8F5]' }}">Kegiatan</a>
-                            @endif
-                            @can('users.view')
-                                <a href="{{ route('admin.accounts.index') }}" class="rounded-lg px-3 py-2.5 text-sm {{ request()->routeIs('admin.accounts.*') ? 'bg-[#E7F4ED] font-semibold text-[#1F5C3D]' : 'text-[#626860] hover:bg-[#F5F8F5]' }}">Manajemen akun</a>
-                                @can('users.create')
-                                    <a href="{{ route('admin.accounts.import') }}" class="rounded-lg px-3 py-2 pl-6 text-xs text-[#777C75] hover:bg-[#F5F8F5]">Import akun</a>
-                                @endcan
-                            @endcan
-                        </nav>
-                    </details>
+
 
                     <details class="app-account-menu relative">
-                        <summary class="flex cursor-pointer list-none items-center gap-2 rounded-full p-0.5 pl-2 transition hover:bg-[#F5F8F5] focus:outline-none focus-visible:ring-2 focus-visible:ring-[#F4C84A]" aria-label="Buka menu akun">
+                        <summary class="flex min-h-11 cursor-pointer list-none items-center gap-1.5 rounded-full p-0.5 pl-1 transition duration-200 hover:bg-[#F5F8F5] active:scale-[.98] focus:outline-none focus-visible:ring-2 focus-visible:ring-[#F4C84A] sm:gap-2 sm:pl-2" aria-label="Buka menu akun">
                             <span class="hidden max-w-[150px] truncate text-xs font-medium text-[#6F786F] sm:inline">{{ $layoutUser->name }}</span>
-                            <span class="flex h-9 w-9 items-center justify-center rounded-full border border-[#DCE3DD] bg-[#E7F4ED] text-sm font-semibold text-[#1F5C3D]">
+                            <span class="flex h-10 w-10 shrink-0 items-center justify-center rounded-full border border-[#DCE3DD] bg-[#E7F4ED] text-sm font-semibold text-[#1F5C3D]">
                                 {{ Illuminate\Support\Str::upper(Illuminate\Support\Str::substr($layoutUser->name, 0, 1)) }}
                             </span>
-                            <svg class="app-account-chevron mr-1 h-3.5 w-3.5 text-[#858D86]" viewBox="0 0 20 20" fill="none" aria-hidden="true"><path d="m5 7.5 5 5 5-5" stroke="currentColor" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round"/></svg>
+                            <svg class="app-account-chevron mr-0.5 h-4 w-4 text-[#858D86]" viewBox="0 0 20 20" fill="none" aria-hidden="true"><path d="m5 7.5 5 5 5-5" stroke="currentColor" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round"/></svg>
                         </summary>
 
-                        <div class="app-account-menu-panel absolute right-0 top-full z-[60] mt-2 w-64 overflow-hidden rounded-xl border border-[#E4E8E3] bg-white shadow-[0_14px_38px_rgba(25,45,32,0.14)]">
+                        <div class="app-account-menu-panel absolute right-0 top-full z-[60] mt-2 w-64 max-w-[calc(100vw-1.5rem)] overflow-hidden rounded-2xl border border-[#E4E8E3] bg-white shadow-[0_14px_38px_rgba(25,45,32,0.14)]">
                             <div class="border-b border-[#E7EAE5] px-4 py-3.5">
                                 <p class="truncate text-sm font-semibold text-[#303832]">{{ $layoutUser->name }}</p>
                                 <p class="mt-0.5 truncate text-xs text-[#858D86]">{{ '@'.$layoutUser->username }}</p>
