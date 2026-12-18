@@ -150,6 +150,25 @@
             animation: app-profile-menu-in .26s cubic-bezier(.2, .85, .25, 1) both;
         }
 
+        details[data-header-menu="navigation"].is-closing > .app-mobile-menu {
+            animation: app-nav-menu-out .16s ease-in both;
+            pointer-events: none;
+        }
+
+        details[data-header-menu="account"].is-closing > .app-account-menu-panel {
+            animation: app-profile-menu-out .16s ease-in both;
+            pointer-events: none;
+        }
+
+        .app-account-menu-panel > div,
+        .app-account-menu-panel > a,
+        .app-account-menu-panel > form {
+            animation: app-profile-item-in .24s ease-out both;
+        }
+
+        .app-account-menu-panel > a { animation-delay: .035s; }
+        .app-account-menu-panel > form { animation-delay: .07s; }
+
         .app-mobile-menu > a {
             animation: app-nav-item-in .24s ease-out both;
         }
@@ -214,6 +233,21 @@
         @keyframes app-nav-item-in {
             from { opacity: 0; transform: translateX(-.35rem); }
             to { opacity: 1; transform: translateX(0); }
+        }
+
+        @keyframes app-profile-item-in {
+            from { opacity: 0; transform: translateY(-.2rem); }
+            to { opacity: 1; transform: translateY(0); }
+        }
+
+        @keyframes app-nav-menu-out {
+            from { opacity: 1; transform: translate3d(0, 0, 0) scale(1); }
+            to { opacity: 0; transform: translate3d(-.25rem, .35rem, 0) scale(.975); }
+        }
+
+        @keyframes app-profile-menu-out {
+            from { opacity: 1; transform: translate3d(0, 0, 0) scale(1); }
+            to { opacity: 0; transform: translate3d(.25rem, .3rem, 0) scale(.975); }
         }
 
         @media (prefers-reduced-motion: reduce) {
