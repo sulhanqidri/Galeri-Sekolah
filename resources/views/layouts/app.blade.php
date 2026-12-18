@@ -109,7 +109,7 @@
             <div class="rounded-2xl border border-slate-100 bg-slate-50 p-3.5">
                 <div class="flex items-center gap-3">
                     <span class="flex h-10 w-10 shrink-0 items-center justify-center rounded-xl bg-emerald-900 text-sm font-black text-amber-200">
-                        {{ IlluminateSupportStr::upper(IlluminateSupportStr::substr($layoutUser->name, 0, 1)) }}
+                        {{ \Illuminate\Support\Str::upper(\Illuminate\Support\Str::substr($layoutUser->name, 0, 1)) }}
                     </span>
                     <div class="min-w-0">
                         <p class="truncate text-sm font-bold text-slate-800">{{ $layoutUser->name }}</p>
@@ -145,7 +145,7 @@
                 </div>
                 <div class="hidden items-center gap-3 sm:flex">
                     <span class="flex h-10 w-10 items-center justify-center rounded-xl border border-amber-200 bg-amber-50 text-sm font-black text-amber-800">
-                        {{ IlluminateSupportStr::upper(IlluminateSupportStr::substr($layoutUser->name, 0, 1)) }}
+                        {{ \Illuminate\Support\Str::upper(\Illuminate\Support\Str::substr($layoutUser->name, 0, 1)) }}
                     </span>
                     <div class="hidden min-w-0 xl:block">
                         <p class="max-w-40 truncate text-xs font-bold text-slate-800">{{ $layoutUser->name }}</p>
