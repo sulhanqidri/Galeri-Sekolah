@@ -8,6 +8,19 @@
     --font-sans: 'Instrument Sans', ui-sans-serif, system-ui, sans-serif, 'Apple Color Emoji', 'Segoe UI Emoji',
         'Segoe UI Symbol', 'Noto Color Emoji';
 
+    /* Keep the neutral surface palette warm and aligned with the school identity. */
+    --color-slate-50: #f7f9f5;
+    --color-slate-100: #eff3ed;
+    --color-slate-200: #e1e9e0;
+    --color-slate-300: #c9d6ca;
+    --color-slate-400: #9aa89d;
+    --color-slate-500: #68796d;
+    --color-slate-600: #4c5f52;
+    --color-slate-700: #35483a;
+    --color-slate-800: #24372b;
+    --color-slate-900: #15281c;
+    --color-slate-950: #0b1c12;
+
     /* Re-map the existing blue accents to the school green identity. */
     --color-blue-50: #effaf3;
     --color-blue-100: #dcf3e2;
@@ -82,6 +95,43 @@
         background: #fff;
         box-shadow: 0 8px 24px rgba(20, 54, 34, 0.045);
     }
+}
+
+
+/* Consistent page surfaces and form controls across all Blade screens. */
+body[class*="bg-slate-50"],
+body[class*="bg-slate-100"],
+body[class*="bg-[#f5f7fb]"] {
+    background-color: #f6f8f3;
+    background-image: radial-gradient(circle at 10% 0%, rgba(220, 243, 226, 0.34), transparent 28rem);
+}
+
+input:not([type="checkbox"]):not([type="radio"]),
+select,
+textarea {
+    border-color: #d7e1d6;
+    border-radius: 0.85rem;
+    background-color: #fff;
+    transition: border-color 160ms ease, box-shadow 160ms ease;
+}
+
+input:not([type="checkbox"]):not([type="radio"]):focus,
+select:focus,
+textarea:focus {
+    border-color: #237f48;
+    box-shadow: 0 0 0 3px rgba(35, 127, 72, 0.12);
+    outline: none;
+}
+
+.rounded-2xl.border.border-slate-200.bg-white,
+.rounded-2xl.border.border-slate-200\/80.bg-white {
+    border-color: #e1e9e0;
+    box-shadow: 0 8px 24px rgba(20, 54, 34, 0.045);
+}
+
+button:disabled {
+    cursor: not-allowed;
+    opacity: 0.58;
 }
 
 @media (prefers-reduced-motion: no-preference) {
