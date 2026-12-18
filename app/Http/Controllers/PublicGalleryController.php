@@ -69,7 +69,10 @@ final class PublicGalleryController extends Controller
             ->whereHas('event', fn (Builder $query) => $query
                 ->where('visibility', 'public')
                 ->whereIn('status', ['open', 'closed']))
-            ->whereHas('media', fn (Builder $media) => $this->publishedMedia($media))
+            ->whereHas('media', function (Builder $media): void {
+                $this->publishedMedia($media);
+                $media->where('media_type', 'image');
+            })
             ->with([
                 'event:id,public_id,title,starts_at',
                 'media' => function ($query): void {
