@@ -475,7 +475,7 @@
     <div class="min-h-screen min-w-0 lg:pl-64">
         <header class="app-topbar sticky top-0 z-20">
             <div class="mx-auto flex max-w-screen-2xl items-center gap-3 px-3 py-2.5 sm:gap-4 sm:px-6 sm:py-3.5 lg:px-8">
-                <details class="relative z-30 shrink-0 lg:hidden" data-header-menu="navigation">
+                <details class="relative z-30 shrink-0 lg:hidden" data-header-menu="navigation" name="app-header-menus">
                         <summary class="app-mobile-menu-trigger flex h-11 w-11 cursor-pointer list-none items-center justify-center rounded-xl border border-[#E1E8E1] bg-white text-[#1F5C3D] shadow-sm transition duration-200 hover:border-[#B9CEBF] hover:bg-[#F5F8F5] active:scale-[.97] focus:outline-none focus-visible:ring-2 focus-visible:ring-[#F4C84A]" aria-label="Buka menu navigasi" aria-controls="app-mobile-navigation" aria-expanded="false">
                             <svg class="h-5 w-5" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" aria-hidden="true"><path d="M4 7h16M4 12h16M4 17h16"/></svg>
                         </summary>
@@ -508,7 +508,7 @@
                 </div>
 
                 <div class="ml-auto flex shrink-0 items-center gap-1 sm:gap-2">
-                    <details class="app-account-menu relative" data-header-menu="account">
+                    <details class="app-account-menu relative" data-header-menu="account" name="app-header-menus">
                         <summary class="flex min-h-11 cursor-pointer list-none items-center gap-1.5 rounded-full p-0.5 pl-1 transition duration-200 hover:bg-[#F5F8F5] active:scale-[.98] focus:outline-none focus-visible:ring-2 focus-visible:ring-[#F4C84A] sm:gap-2 sm:pl-2" aria-label="Buka menu akun" aria-controls="app-account-menu-panel" aria-expanded="false">
                             <span class="hidden max-w-[150px] truncate text-xs font-medium text-[#6F786F] sm:inline">{{ $layoutUser->name }}</span>
                             <span class="flex h-10 w-10 shrink-0 items-center justify-center rounded-full border border-[#DCE3DD] bg-[#E7F4ED] text-sm font-semibold text-[#1F5C3D]">
