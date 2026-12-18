@@ -120,9 +120,49 @@ const initResponsiveHeaderMenus = () => {
 
     if (!menus.length) return;
 
+    const closeTimers = new WeakMap();
+    const reducedMotion = window.matchMedia?.('(prefers-reduced-motion: reduce)').matches;
+
     const syncExpanded = (menu) => {
         menu.querySelector(':scope > summary')
             ?.setAttribute('aria-expanded', String(menu.open));
+    };
+
+    const cancelClose = (menu) => {
+        const timer = closeTimers.get(menu);
+
+        if (timer) window.clearTimeout(timer);
+        closeTimers.delete(menu);
+    };
+
+    const closeImmediately = (menu) => {
+        cancelClose(menu);
+        menu.classList.remove('is-closing');
+
+        if (menu.open) menu.open = false;
+        syncExpanded(menu);
+    };
+
+    const closeWithMotion = (menu) => {
+        if (!menu.open) return;
+
+        if (reducedMotion) {
+            closeImmediately(menu);
+            return;
+        }
+
+        if (menu.classList.contains('is-closing')) return;
+
+        menu.classList.add('is-closing');
+
+        const timer = window.setTimeout(() => {
+            menu.open = false;
+            menu.classList.remove('is-closing');
+            closeTimers.delete(menu);
+            syncExpanded(menu);
+        }, 170);
+
+        closeTimers.set(menu, timer);
     };
 
     menus.forEach((menu) => {
@@ -133,29 +173,46 @@ const initResponsiveHeaderMenus = () => {
 
         menu.dataset.initialized = 'true';
 
-        // Keep the navigation menu and account menu mutually exclusive.
-        summary.addEventListener('click', () => {
-            if (menu.open) return;
+        // Control the disclosure state so the closing animation can finish.
+        summary.addEventListener('click', (event) => {
+            event.preventDefault();
 
+            if (menu.classList.contains('is-closing')) {
+                cancelClose(menu);
+                menu.classList.remove('is-closing');
+                menu.open = false;
+                void menu.offsetHeight;
+                menu.open = true;
+                syncExpanded(menu);
+                return;
+            }
+
+            if (menu.open) {
+                closeWithMotion(menu);
+                return;
+            }
+
+            // Only one of the navigation and account panels may be open.
             menus.forEach((otherMenu) => {
-                if (otherMenu === menu || !otherMenu.open) return;
-
-                otherMenu.open = false;
-                syncExpanded(otherMenu);
+                if (otherMenu !== menu && otherMenu.open) {
+                    closeImmediately(otherMenu);
+                }
             });
+
+            menu.classList.remove('is-closing');
+            menu.open = true;
+            syncExpanded(menu);
         });
 
         menu.addEventListener('toggle', () => syncExpanded(menu));
         syncExpanded(menu);
     });
 
-    // Close open panels when the user taps anywhere outside their controls.
+    // Close panels after an outside tap, using the same exit motion.
     document.addEventListener('click', (event) => {
         menus.forEach((menu) => {
             if (!menu.open || menu.contains(event.target)) return;
-
-            menu.open = false;
-            syncExpanded(menu);
+            closeWithMotion(menu);
         });
     });
 
@@ -163,12 +220,11 @@ const initResponsiveHeaderMenus = () => {
     document.addEventListener('keydown', (event) => {
         if (event.key !== 'Escape') return;
 
-        const activeMenu = menus.find((menu) => menu.open);
+        const activeMenu = menus.find((menu) => menu.open && !menu.classList.contains('is-closing'));
         if (!activeMenu) return;
 
         event.preventDefault();
-        activeMenu.open = false;
-        syncExpanded(activeMenu);
+        closeWithMotion(activeMenu);
         activeMenu.querySelector(':scope > summary')?.focus();
     });
 };
