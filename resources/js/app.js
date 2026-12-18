@@ -124,8 +124,15 @@ const initResponsiveHeaderMenus = () => {
     const reducedMotion = window.matchMedia?.('(prefers-reduced-motion: reduce)').matches;
 
     const syncExpanded = (menu) => {
-        menu.querySelector(':scope > summary')
-            ?.setAttribute('aria-expanded', String(menu.open));
+        const summary = menu.querySelector(':scope > summary');
+        if (!summary) return;
+
+        summary.setAttribute('aria-expanded', String(menu.open));
+        summary.setAttribute(
+            'aria-label',
+            (menu.open ? 'Tutup ' : 'Buka ')
+                + (menu.dataset.headerMenu === 'navigation' ? 'menu navigasi' : 'menu akun')
+        );
     };
 
     const cancelClose = (menu) => {
