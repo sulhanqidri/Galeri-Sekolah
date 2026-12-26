@@ -80,7 +80,7 @@ class StorageUsageTest extends TestCase
             ->where('scope_key', 'application')
             ->firstOrFail();
 
-        $this->assertSame(10_737_418_240, (int) $quota->quota_bytes);
+        $this->assertSame((int) (10.5 * self::GIB), (int) $quota->quota_bytes);
 
         $this->assertDatabaseHas('storage_quota_histories', [
             'actor_user_id' => $admin->getKey(),
