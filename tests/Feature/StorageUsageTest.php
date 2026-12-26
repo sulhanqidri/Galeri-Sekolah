@@ -86,7 +86,7 @@ class StorageUsageTest extends TestCase
             'actor_user_id' => $admin->getKey(),
             'actor_name' => $admin->name,
             'previous_quota_bytes' => 8 * self::GIB,
-            'new_quota_bytes' => 10 * self::GIB + self::GIB / 2,
+            'new_quota_bytes' => (int) (10.5 * self::GIB),
             'reason' => 'Penyesuaian kapasitas dokumentasi semester baru',
         ]);
     }
@@ -128,7 +128,7 @@ class StorageUsageTest extends TestCase
         DB::table('media_storage_quotas')
             ->where('scope_key', 'application')
             ->update([
-                'used_bytes' => (int) (8 * self::GIB * 0.9),
+                'used_bytes' => (int) ceil(8 * self::GIB * 0.9),
                 'reserved_bytes' => 0,
             ]);
 

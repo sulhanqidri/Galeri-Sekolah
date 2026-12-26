@@ -17,10 +17,8 @@ return new class extends Migration
 
         Schema::create('storage_quota_histories', function (Blueprint $table) {
             $table->id();
-            $table->foreignId('actor_user_id')
-                ->nullable()
-                ->constrained('users')
-                ->nullOnDelete();
+            // Historical identifier only: an FK SET NULL would mutate this append-only row.
+            $table->unsignedBigInteger('actor_user_id')->nullable();
 
             // Keep a snapshot so the audit record remains readable if the account is deleted.
             $table->string('actor_name', 255);
