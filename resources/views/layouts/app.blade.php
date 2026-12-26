@@ -439,6 +439,15 @@
                         </a>
                     @endcan
                 @endcan
+
+                @can('storage.usage.view')
+                    <a href="{{ route('admin.storage.index') }}"
+                       @if (request()->routeIs('admin.storage.*')) aria-current="page" @endif
+                       class="app-nav-link {{ request()->routeIs('admin.storage.*') ? 'is-active' : '' }}">
+                        <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.7" aria-hidden="true"><path stroke-linecap="round" stroke-linejoin="round" d="M4 19h16M6 16V9m4 7V5m4 11v-4m4 4V7"/></svg>
+                        Penggunaan Storage
+                    </a>
+                @endcan
             </nav>
 
             <p class="mt-7 px-3 text-[10px] font-bold uppercase tracking-[.15em] text-[#A0A49D]">Akun</p>
@@ -492,6 +501,9 @@
                                 @can('users.create')
                                     <a href="{{ route('admin.accounts.import') }}" class="min-h-10 rounded-xl px-6 py-2.5 text-xs text-[#777C75] hover:bg-[#F5F8F5]">Import akun</a>
                                 @endcan
+                            @endcan
+                            @can('storage.usage.view')
+                                <a href="{{ route('admin.storage.index') }}" class="min-h-11 rounded-xl px-3.5 py-3 text-sm {{ request()->routeIs('admin.storage.*') ? 'bg-[#E7F4ED] font-semibold text-[#1F5C3D]' : 'text-[#626860] hover:bg-[#F5F8F5]' }}">Penggunaan Storage</a>
                             @endcan
                         </nav>
                 </details>
