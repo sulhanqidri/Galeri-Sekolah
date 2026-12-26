@@ -2,6 +2,7 @@
 
 use App\Http\Controllers\Account\ActivationController;
 use App\Http\Controllers\Account\ProfileController;
+use App\Http\Controllers\Admin\StorageUsageController;
 use App\Http\Controllers\Admin\AccountAdminController;
 use App\Http\Controllers\AlbumController;
 use App\Http\Controllers\EventController;
@@ -64,6 +65,18 @@ Route::middleware(['auth', 'account.active'])
             AccountAdminController::class,
             'reviewIdentity',
         ])->where('user', '[0-9A-HJKMNP-TV-Z]{26}')->name('identity.review');
+    });
+
+Route::middleware(['auth', 'account.active', 'can:storage.usage.view'])
+    ->prefix('admin/storage')
+    ->name('admin.storage.')
+    ->group(function () {
+        Route::get('/', [StorageUsageController::class, 'index'])
+            ->name('index');
+
+        Route::put('/quota', [StorageUsageController::class, 'update'])
+            ->middleware('can:storage.quota.manage')
+            ->name('update');
     });
 
 if (config('events.enabled')) {
