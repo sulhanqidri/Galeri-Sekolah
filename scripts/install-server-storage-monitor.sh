@@ -8,15 +8,16 @@ if [[ "$EUID" -ne 0 ]]; then
     exit 1
 fi
 
-APP_DIR="$(cd "$(dirname "${BASH_SOURCE[0]}")/.." && pwd)"
-APP_RUNTIME_USER="${APP_RUNTIME_USER:-www-data}"
+APP_DIR="$(cd "$(dirname "\${BASH_SOURCE[0]}")/.." && pwd)"
+APP_RUNTIME_USER="\${APP_RUNTIME_USER:-www-data}"
 PHP_BIN="$(command -v php)"
 UNIT_DIR="/etc/systemd/system"
 
-if [ [ ! "$APP_RUNTIME_USER" =>  ^[a-z_]a-z0-9_-]*[$]?$ ]] || ! id "$APP_RUNTIME_USER">/dev/null 2>&1; then
+if [[ ! "$APP_RUNTIME_USER" =~ ^[a-z_][a-z0-9_-]*[$]?$ ]] || ! id "$APP_RUNTIME_USER" >/dev/null 2>&1; then
     echo "ERROR: APP_RUNTIME_USER is invalid or does not exist: $APP_RUNTIME_USER" >&2
     exit 1
 fi
+
 if ! command -v systemctl >/dev/null 2>&1 || ! systemctl show-environment >/dev/null 2>&1; then
     echo "ERROR: systemd is not available or not running." >&2
     exit 1
