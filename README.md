@@ -76,3 +76,10 @@ Rust tidak digunakan pada tahap awal. Pemrosesan gambar/video dikerjakan oleh li
 ## Repository
 
 Repository ini bersifat **public**. Hanya source code dan dokumentasi teknis non-rahasia yang boleh disimpan di sini. Media, data pengguna, konfigurasi privat, dan kredensial tidak boleh dimasukkan ke Git.
+
+## Live Streaming (blueprint)
+
+- [Dokumentasi Live Streaming](docs/05-live-streaming/README.md)
+- [Arsitektur Live Streaming](docs/05-live-streaming/ARCHITECTURE.md)
+- [Keamanan dan Privasi Live Streaming](docs/05-live-streaming/SECURITY-AND-PRIVACY.md)
+- [Roadmap Implementasi Live Streaming](docs/05-live-streaming/IMPLEMENTATION-ROADMAP.md)
