@@ -82,6 +82,7 @@ This roadmap is an ordered plan, not a claim that any phase has been completed.
 ## Phase 6 — Operations and production readiness
 
 - [x] Internal storage quota dashboard and Admin capacity management.
+- [x] VPS filesystem usage monitoring with warning and critical thresholds.
 - [ ] Object storage usage reconciliation with the provider.
 - [ ] Cloudflare usage/billing checks.
 - [ ] Database backup and restore test.

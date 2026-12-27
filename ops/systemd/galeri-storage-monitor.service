@@ -1,0 +1,16 @@
+[Unit]
+Description=Galeri Sekolah VPS storage usage check
+After=local-fs.target
+
+[Service]
+Type=oneshot
+User=__APP_RUNTIME_USER__
+WorkingDirectory=__APP_DIR__
+ExecStart=__PHP_BIN__ __APP_DIR__/artisan server:storage-monitor --no-interaction
+Nice=10
+UMask=0077
+NoNewPrivileges=true
+PrivateTmp=true
+StandardOutput=journal
+StandardError=journal
+SyslogIdentifier=galeri-storage-monitor
