@@ -8,8 +8,8 @@ if [[ "$EUID" -ne 0 ]]; then
     exit 1
 fi
 
-APP_DIR="$(cd "$(dirname "\${BASH_SOURCE[0]}")/.." && pwd)"
-APP_RUNTIME_USER="\${APP_RUNTIME_USER:-www-data}"
+APP_DIR="$(cd "$(dirname "${BASH_SOURCE[0]}")/.." && pwd)"
+APP_RUNTIME_USER="${APP_RUNTIME_USER:-www-data}"
 PHP_BIN="$(command -v php)"
 UNIT_DIR="/etc/systemd/system"
 
