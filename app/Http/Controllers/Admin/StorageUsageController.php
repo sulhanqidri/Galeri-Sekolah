@@ -6,6 +6,7 @@ use App\Http\Controllers\Controller;
 use App\Models\MediaUploadReservation;
 use App\Models\MediaStorageQuota;
 use App\Models\StorageQuotaHistory;
+use App\Services\Operations\ServerDiskUsageMonitor;
 use Illuminate\Http\RedirectResponse;
 use Illuminate\Http\Request;
 use Illuminate\Support\Facades\DB;
@@ -16,8 +17,10 @@ final class StorageUsageController extends Controller
 {
     private const BYTES_PER_GIB = 1_073_741_824;
 
-    public function index(): View
+    public function index(ServerDiskUsageMonitor $diskMonitor): View
     {
+        $serverDisk = $diskMonitor->inspect();
+
         $quota = MediaStorageQuota::query()
             ->where('scope_key', 'application')
             ->firstOrFail();
@@ -79,6 +82,16 @@ final class StorageUsageController extends Controller
 
         return view('admin.storage.index', [
             'quota' => $quota,
+            'serverDisk' => $serverDisk,
+            'serverDiskTotalLabel' => $serverDisk['available']
+                ? $this->formatBytes((int) $serverDisk['total_bytes'])
+                : null,
+            'serverDiskUsedLabel' => $serverDisk['available']
+                ? $this->formatBytes((int) $serverDisk['used_bytes'])
+                : null,
+            'serverDiskFreeLabel' => $serverDisk['available']
+                ? $this->formatBytes((int) $serverDisk['free_bytes'])
+                : null,
             'quotaGib' => number_format($quotaBytes / self::BYTES_PER_GIB, 2, '.', ''),
             'quotaLabel' => $this->formatBytes($quotaBytes),
             'usedLabel' => $this->formatBytes($usedBytes),

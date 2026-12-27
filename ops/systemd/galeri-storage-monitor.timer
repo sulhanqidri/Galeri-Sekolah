@@ -1,0 +1,11 @@
+[Unit]
+Description=Run Galeri Sekolah VPS storage check every five minutes
+
+[Timer]
+OnBootSec=2min
+OnUnitActiveSec=5min
+AccuracySec=1min
+Unit=galeri-storage-monitor.service
+
+[Install]
+WantedBy=timers.target

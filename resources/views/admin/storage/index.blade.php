@@ -66,6 +66,63 @@
         </div>
     </section>
 
+
+    <section class="rounded-2xl border border-[#DCE3DD] bg-white p-5 shadow-sm sm:p-6">
+        <div class="flex flex-col justify-between gap-3 sm:flex-row sm:items-start">
+            <div>
+                <h2 class="text-base font-semibold text-[#303832]">Monitoring disk VPS</h2>
+                <p class="mt-1 text-sm text-[#7B837B]">Pantau kapasitas filesystem fisik tempat media Galeri Sekolah disimpan.</p>
+            </div>
+            @if (! $serverDisk['available'])
+                <span class="inline-flex w-fit items-center rounded-full bg-[#FCE9E7] px-3 py-1 text-xs font-semibold text-[#A2382D]">Tidak tersedia</span>
+            @elseif ($serverDisk['state'] === 'critical')
+                <span class="inline-flex w-fit items-center rounded-full bg-[#FCE9E7] px-3 py-1 text-xs font-semibold text-[#A2382D]">Kritis · disk VPS hampir penuh</span>
+            @elseif ($serverDisk['state'] === 'warning')
+                <span class="inline-flex w-fit items-center rounded-full bg-[#FFF5DD] px-3 py-1 text-xs font-semibold text-[#8A6415]">Peringatan · disk VPS hampir penuh</span>
+            @else
+                <span class="inline-flex w-fit items-center rounded-full bg-[#E7F4ED] px-3 py-1 text-xs font-semibold text-[#1F5C3D]">Normal</span>
+            @endif
+        </div>
+
+        @if ($serverDisk['available'])
+            <div class="mt-6">
+                <div class="flex flex-wrap items-end justify-between gap-2">
+                    <div>
+                        <p class="text-3xl font-semibold tracking-tight text-[#303832]">{{ $serverDiskUsedLabel }}</p>
+                        <p class="mt-1 text-xs text-[#858D86]">Disk terpakai dari {{ $serverDiskTotalLabel }}</p>
+                    </div>
+                    <p class="text-sm font-semibold tabular-nums text-[#47534A]">{{ number_format($serverDisk['usage_percentage'], 1) }}%</p>
+                </div>
+                <div class="mt-3 h-3 overflow-hidden rounded-full bg-[#EEF1ED]" role="progressbar" aria-label="Penggunaan disk fisik VPS" aria-valuemin="0" aria-valuemax="100" aria-valuenow="{{ (int) round($serverDisk['usage_percentage']) }}">
+                    <div class="h-full rounded-full {{ $serverDisk['state'] === 'critical' ? 'bg-[#C64D42]' : ($serverDisk['state'] === 'warning' ? 'bg-[#D5A23C]' : 'bg-[#27865B]') }}" style="width: {{ $serverDisk['usage_percentage'] }}%"></div>
+                </div>
+            </div>
+
+            <div class="mt-5 grid gap-3 sm:grid-cols-3">
+                <div class="rounded-xl bg-[#F5F7F4] p-4">
+                    <p class="text-xs text-[#7B837B]">Total filesystem</p>
+                    <p class="mt-1 text-xl font-semibold text-[#303832]">{{ $serverDiskTotalLabel }}</p>
+                </div>
+                <div class="rounded-xl bg-[#F5F7F4] p-4">
+                    <p class="text-xs text-[#7B837B]">Ruang terpakai</p>
+                    <p class="mt-1 text-xl font-semibold text-[#303832]">{{ $serverDiskUsedLabel }}</p>
+                </div>
+                <div class="rounded-xl bg-[#F5F7F4] p-4">
+                    <p class="text-xs text-[#7B837B]">Ruang tersedia</p>
+                    <p class="mt-1 text-xl font-semibold text-[#303832]">{{ $serverDiskFreeLabel }}</p>
+                </div>
+            </div>
+        @else
+            <div role="alert" class="mt-5 rounded-xl border border-[#F0D0CC] bg-[#FFF5F3] px-4 py-3 text-sm text-[#963C33]">
+                Kapasitas disk VPS tidak dapat dibaca. Periksa lokasi filesystem media dan hak akses aplikasi.
+            </div>
+        @endif
+
+        <p class="mt-4 text-xs leading-5 text-[#858D86]">
+            Berbeda dari kuota upload internal aplikasi. Angka ini mencakup seluruh file pada filesystem yang sama, termasuk aplikasi, database, backup, dan log. Peringatan dimulai pada {{ number_format($serverDisk['warning_percentage'] ?? 80, 0) }}% dan status kritis pada {{ number_format($serverDisk['critical_percentage'] ?? 90, 0) }}%.
+        </p>
+    </section>
+
     <section class="grid gap-4 xl:grid-cols-[1.1fr_.9fr]">
         <div class="rounded-2xl border border-[#DCE3DD] bg-white p-5 shadow-sm sm:p-6">
             <div>

@@ -6,6 +6,7 @@ use App\Models\MediaStorageQuota;
 use App\Models\StorageQuotaHistory;
 use App\Models\User;
 use App\Support\Access\RoleNames;
+use App\Services\Operations\ServerDiskUsageMonitor;
 use Database\Seeders\RolePermissionSeeder;
 use Illuminate\Database\QueryException;
 use Illuminate\Foundation\Testing\RefreshDatabase;
@@ -62,6 +63,34 @@ class StorageUsageTest extends TestCase
             ->assertSee('Reservasi aktif')
             ->assertSee('Rincian media')
             ->assertSee('Riwayat perubahan kapasitas');
+    }
+
+    public function test_super_admin_can_view_physical_disk_usage_warning_separately_from_app_quota(): void
+    {
+        $admin = $this->accountWithRole(RoleNames::SUPER_ADMIN);
+
+        $monitor = Mockery::mock(ServerDiskUsageMonitor::class);
+        $monitor->shouldReceive('inspect')->once()->andReturn([
+            'available' => true,
+            'path' => '/var/www/galeri-sekolah/storage/app/private',
+            'total_bytes' => 100 * self::GIB,
+            'used_bytes' => 85 * self::GIB,
+            'free_bytes' => 15 * self::GIB,
+            'usage_percentage' => 85.0,
+            'warning_percentage' => 80.0,
+            'critical_percentage' => 90.0,
+            'state' => 'warning',
+        ]);
+        $this->app->instance(ServerDiskUsageMonitor::class, $monitor);
+
+        $this->actingAs($admin)
+            ->get(route('admin.storage.index'))
+            ->assertOk()
+            ->assertSee('Monitoring disk VPS')
+            ->assertSee('Peringatan · disk VPS hampir penuh')
+            ->assertSee('85.0%')
+            ->assertSee('15.00 GiB')
+            ->assertSee('Berbeda dari kuota upload internal aplikasi');
     }
 
     public function test_super_admin_can_update_capacity_and_change_is_audited(): void
