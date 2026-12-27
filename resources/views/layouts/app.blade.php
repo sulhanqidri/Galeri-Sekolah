@@ -424,6 +424,15 @@
                     </a>
                 @endif
 
+                @can('live.manage')
+                    <a href="{{ route('live.operator') }}"
+                       @if (request()->routeIs('live.operator')) aria-current="page" @endif
+                       class="app-nav-link {{ request()->routeIs('live.operator') ? 'is-active' : '' }}">
+                        <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.7" aria-hidden="true"><circle cx="12" cy="12" r="8"/><circle cx="12" cy="12" r="2.5"/><path stroke-linecap="round" d="M5.8 5.8 4.2 4.2M18.2 5.8l1.6-1.6"/></svg>
+                        Live Streaming
+                    </a>
+                @endcan
+
                 @can('users.view')
                     <a href="{{ route('admin.accounts.index') }}"
                        @if (request()->routeIs('admin.accounts.*')) aria-current="page" @endif
@@ -496,6 +505,9 @@
                             @if ($layoutCanSeeEvents)
                                 <a href="{{ route('events.index') }}" class="min-h-11 rounded-xl px-3.5 py-3 text-sm {{ request()->routeIs('events.*') ? 'bg-[#E7F4ED] font-semibold text-[#1F5C3D]' : 'text-[#626860] hover:bg-[#F5F8F5]' }}">Kegiatan</a>
                             @endif
+                            @can('live.manage')
+                                <a href="{{ route('live.operator') }}" class="min-h-11 rounded-xl px-3.5 py-3 text-sm {{ request()->routeIs('live.operator') ? 'bg-[#E7F4ED] font-semibold text-[#1F5C3D]' : 'text-[#626860] hover:bg-[#F5F8F5]' }}">Live Streaming</a>
+                            @endcan
                             @can('users.view')
                                 <a href="{{ route('admin.accounts.index') }}" class="min-h-11 rounded-xl px-3.5 py-3 text-sm {{ request()->routeIs('admin.accounts.*') ? 'bg-[#E7F4ED] font-semibold text-[#1F5C3D]' : 'text-[#626860] hover:bg-[#F5F8F5]' }}">Manajemen akun</a>
                                 @can('users.create')

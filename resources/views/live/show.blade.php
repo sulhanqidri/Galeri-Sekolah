@@ -1,0 +1,193 @@
+@extends('public-gallery.layout')
+
+@section('page-title', 'Siaran Langsung')
+@section('meta-description', 'Siaran langsung kegiatan SMKN 1 Krangkeng.')
+
+@push('head')
+    <script src="https://cdn.jsdelivr.net/npm/hls.js@1.7.5/dist/hls.min.js"></script>
+@endpush
+
+@section('content')
+<div class="space-y-7">
+    <section class="flex flex-col justify-between gap-4 sm:flex-row sm:items-end">
+        <div>
+            <p class="gallery-eyebrow">Live sekolah</p>
+            <h1 class="gallery-heading mt-3">Siaran Langsung</h1>
+            <p class="gallery-muted mt-2 max-w-2xl text-sm leading-6">
+                Saksikan kegiatan sekolah secara langsung melalui halaman resmi Galeri Sekolah.
+            </p>
+        </div>
+        @auth
+            @can('live.manage')
+                <a href="{{ route('live.operator') }}"
+                   class="inline-flex min-h-11 items-center justify-center rounded-xl bg-[#1F5C3D] px-5 py-3 text-sm font-bold text-white transition hover:bg-[#17452E]">
+                    Panel operator
+                </a>
+            @endcan
+        @endauth
+    </section>
+
+    <section class="overflow-hidden rounded-3xl border border-[#E4E3DA] bg-white shadow-[0_18px_55px_rgba(13,43,29,0.08)]">
+        <div class="relative aspect-video min-h-[220px] bg-[#071B12]">
+            <video
+                id="live-video"
+                class="absolute inset-0 h-full w-full bg-[#071B12] object-contain"
+                controls
+                playsinline
+                autoplay
+                muted
+                preload="none"
+                aria-label="Video siaran langsung sekolah"
+                data-hls-path="{{ $hlsPath }}"
+            ></video>
+
+            <div id="live-empty-state" class="pointer-events-none absolute inset-0 flex flex-col items-center justify-center px-6 text-center text-white">
+                <span class="mb-4 inline-flex h-14 w-14 items-center justify-center rounded-full border border-white/15 bg-white/10">
+                    <svg class="h-7 w-7" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.6" aria-hidden="true">
+                        <path stroke-linecap="round" stroke-linejoin="round" d="M4 7.5A2.5 2.5 0 0 1 6.5 5h8A2.5 2.5 0 0 1 17 7.5v9a2.5 2.5 0 0 1-2.5 2.5h-8A2.5 2.5 0 0 1 4 16.5zM17 10l4-2v8l-4-2"/>
+                    </svg>
+                </span>
+                <p id="live-empty-title" class="text-lg font-bold">Menghubungkan ke siaran</p>
+                <p id="live-empty-description" class="mt-2 max-w-md text-sm leading-6 text-white/65">
+                    Pemutar sedang memeriksa apakah siaran langsung tersedia.
+                </p>
+            </div>
+
+            <div class="absolute left-4 top-4 inline-flex items-center gap-2 rounded-full border border-white/15 bg-black/45 px-3 py-1.5 text-[11px] font-bold uppercase tracking-[.12em] text-white backdrop-blur">
+                <span class="h-2 w-2 rounded-full bg-red-500"></span>
+                Live
+            </div>
+        </div>
+
+        <div class="flex flex-col gap-3 px-5 py-4 sm:flex-row sm:items-center sm:justify-between sm:px-6">
+            <div>
+                <p id="live-status" role="status" aria-live="polite" class="text-sm font-semibold text-[#343B35]">
+                    Memeriksa ketersediaan siaran...
+                </p>
+                <p class="mt-1 text-xs leading-5 text-[#858D86]">
+                    Video akan tersedia ketika operator sekolah memulai siaran.
+                </p>
+            </div>
+            <button id="live-retry" type="button"
+                    class="inline-flex min-h-10 items-center justify-center rounded-xl border border-[#D5DBD6] bg-white px-4 py-2 text-xs font-bold text-[#3F4A41] transition hover:border-[#B9CEBF] hover:bg-[#F5F8F5]">
+                Muat ulang pemutar
+            </button>
+        </div>
+    </section>
+
+    <section class="grid gap-4 sm:grid-cols-2">
+        <div class="rounded-2xl border border-[#E4E3DA] bg-white p-5">
+            <p class="text-xs font-extrabold uppercase tracking-[.12em] text-[#1F5C3D]">Informasi</p>
+            <h2 class="mt-2 text-base font-bold text-[#202821]">Satu alamat untuk setiap kegiatan</h2>
+            <p class="mt-2 text-sm leading-6 text-[#737A73]">
+                Alamat halaman ini tetap sama. Isi siaran akan mengikuti kegiatan yang sedang berlangsung.
+            </p>
+        </div>
+        <div class="rounded-2xl border border-[#E4E3DA] bg-white p-5">
+            <p class="text-xs font-extrabold uppercase tracking-[.12em] text-[#1F5C3D]">Akses publik</p>
+            <h2 class="mt-2 text-base font-bold text-[#202821]">Tidak perlu akun</h2>
+            <p class="mt-2 text-sm leading-6 text-[#737A73]">
+                Wali murid dan pengunjung dapat menonton melalui browser HP atau komputer tanpa login atau PIN.
+            </p>
+        </div>
+    </section>
+</div>
+
+<script>
+(() => {
+    const video = document.getElementById('live-video');
+    const status = document.getElementById('live-status');
+    const emptyState = document.getElementById('live-empty-state');
+    const emptyTitle = document.getElementById('live-empty-title');
+    const emptyDescription = document.getElementById('live-empty-description');
+    const retryButton = document.getElementById('live-retry');
+    const source = video.dataset.hlsPath;
+    let hls = null;
+    let retryTimer = null;
+
+    function setStatus(message, available = false) {
+        status.textContent = message;
+        emptyState.classList.toggle('hidden', available);
+        if (available) {
+            return;
+        }
+        emptyTitle.textContent = 'Siaran belum tersedia';
+        emptyDescription.textContent = 'Halaman ini akan mencoba kembali secara otomatis ketika siaran dimulai.';
+    }
+
+    function attachPlayer() {
+        window.clearTimeout(retryTimer);
+
+        if (hls) {
+            hls.destroy();
+            hls = null;
+        }
+
+        video.pause();
+        video.removeAttribute('src');
+        video.load();
+        setStatus('Memeriksa ketersediaan siaran...');
+
+        if (video.canPlayType('application/vnd.apple.mpegurl')) {
+            video.src = source;
+            video.addEventListener('loadedmetadata', () => {
+                setStatus('Siaran tersedia. Tekan putar untuk menonton.', true);
+            }, { once: true });
+            video.addEventListener('error', () => {
+                setStatus('Belum ada siaran aktif atau koneksi ke video terputus.');
+                retryTimer = window.setTimeout(attachPlayer, 8000);
+            }, { once: true });
+            video.load();
+            return;
+        }
+
+        if (window.Hls && window.Hls.isSupported()) {
+            hls = new window.Hls({
+                enableWorker: true,
+                lowLatencyMode: true,
+                backBufferLength: 30,
+                liveSyncDurationCount: 3,
+                maxLiveSyncPlaybackRate: 1.5,
+            });
+
+            hls.loadSource(source);
+            hls.attachMedia(video);
+
+            hls.on(window.Hls.Events.MANIFEST_PARSED, () => {
+                setStatus('Siaran tersedia. Tekan putar untuk menonton.', true);
+                video.play().catch(() => {
+                    setStatus('Siaran tersedia. Tekan tombol putar untuk menonton.', true);
+                });
+            });
+
+            hls.on(window.Hls.Events.ERROR, (_event, data) => {
+                if (!data.fatal) {
+                    return;
+                }
+
+                setStatus('Belum ada siaran aktif atau koneksi ke video terputus.');
+
+                if (data.type === window.Hls.ErrorTypes.NETWORK_ERROR) {
+                    retryTimer = window.setTimeout(() => hls && hls.startLoad(), 8000);
+                    return;
+                }
+
+                if (data.type === window.Hls.ErrorTypes.MEDIA_ERROR) {
+                    hls.recoverMediaError();
+                    return;
+                }
+
+                retryTimer = window.setTimeout(attachPlayer, 8000);
+            });
+
+            return;
+        }
+
+        setStatus('Browser ini belum mendukung pemutaran HLS.');
+    }
+
+    retryButton.addEventListener('click', attachPlayer);
+    attachPlayer();
+})();
+</script>
+@endsection

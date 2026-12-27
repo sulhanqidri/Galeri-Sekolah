@@ -49,6 +49,19 @@
                 </a>
             @endif
 
+            @can('live.manage')
+                <a href="{{ route('live.operator') }}"
+                   class="group flex min-h-[174px] flex-col rounded-xl border border-[#E4E8E3] border-t-[3px] border-t-[#D94A4A] bg-white p-5 transition-colors hover:border-[#D8B4B4]">
+                    <div class="flex items-center justify-between">
+                        <span class="text-[10px] font-semibold uppercase tracking-[.14em] text-[#B4232C]">Siaran langsung</span>
+                        <svg class="h-[18px] w-[18px] text-[#B4232C] transition-transform group-hover:translate-x-0.5" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.6"><circle cx="12" cy="12" r="8"/><circle cx="12" cy="12" r="2.5"/></svg>
+                    </div>
+                    <h4 class="mt-5 text-[15px] font-semibold text-[#343B35]">Live Streaming</h4>
+                    <p class="mt-1.5 max-w-[32ch] text-xs leading-5 text-[#818981]">Siapkan kamera HP dan kelola siaran langsung kegiatan sekolah.</p>
+                    <span class="mt-auto pt-5 text-xs font-medium text-[#1F5C3D]">Buka panel Live</span>
+                </a>
+            @endcan
+
             @can('users.view')
                 <a href="{{ route('admin.accounts.index') }}"
                    class="group flex min-h-[174px] flex-col rounded-xl border border-[#E0E3E1] border-t-[3px] border-t-[#A6A6A8] bg-white p-5 transition-colors hover:border-[#B9CEBF]">

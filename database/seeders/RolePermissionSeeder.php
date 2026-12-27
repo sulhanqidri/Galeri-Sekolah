@@ -35,6 +35,7 @@ class RolePermissionSeeder extends Seeder
                 PermissionNames::ALBUMS_MANAGE_ASSIGNED,
                 PermissionNames::MEDIA_UPLOAD,
                 PermissionNames::MEDIA_VIEW_OWN_CONTRIBUTIONS,
+                PermissionNames::LIVE_MANAGE,
             ],
 
             RoleNames::STUDENT => [

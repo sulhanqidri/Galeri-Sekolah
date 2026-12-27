@@ -7,12 +7,22 @@ use App\Http\Controllers\Admin\AccountAdminController;
 use App\Http\Controllers\AlbumController;
 use App\Http\Controllers\EventController;
 use App\Http\Controllers\MediaController;
+use App\Http\Controllers\Live\LiveController;
 use App\Http\Controllers\PublicGalleryController;
 use Illuminate\Http\Request;
 use Illuminate\Support\Facades\Route;
 
 Route::get('/', [PublicGalleryController::class, 'index'])
     ->name('home');
+
+// Public live viewer: no account or PIN is required.
+Route::get('/live', [LiveController::class, 'show'])
+    ->name('live.show');
+
+// Live publishing is restricted to active accounts with the live.manage permission.
+Route::get('/live/operator', [LiveController::class, 'operator'])
+    ->middleware(['auth', 'account.active', 'can:live.manage'])
+    ->name('live.operator');
 
 Route::get('/dashboard', function (Request $request) {
     return view('dashboard', ['user' => $request->user()]);

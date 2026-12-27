@@ -32,6 +32,8 @@ final class PermissionNames
 
     public const MEDIA_PUBLISH = 'media.publish';
 
+    public const LIVE_MANAGE = 'live.manage';
+
     public const STORAGE_QUOTA_MANAGE = 'storage.quota.manage';
 
     public const STORAGE_USAGE_VIEW = 'storage.usage.view';
@@ -53,6 +55,7 @@ final class PermissionNames
         self::MEDIA_APPROVE,
         self::MEDIA_REJECT,
         self::MEDIA_PUBLISH,
+        self::LIVE_MANAGE,
         self::STORAGE_QUOTA_MANAGE,
         self::STORAGE_USAGE_VIEW,
         self::AUDIT_VIEW,

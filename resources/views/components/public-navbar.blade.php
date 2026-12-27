@@ -18,6 +18,11 @@
                class="nav-link inline-flex min-h-10 flex-1 items-center justify-center rounded-full px-3 text-xs font-semibold transition hover:bg-white/10 hover:text-white sm:flex-none sm:px-4 sm:text-sm {{ request()->routeIs('home') ? 'bg-white/10 text-[color:var(--smkn-gold)]' : 'text-white/85' }}">
                 Beranda
             </a>
+            <a href="{{ route('live.show') }}"
+               @if (request()->routeIs('live.show')) aria-current="page" @endif
+               class="nav-link inline-flex min-h-10 flex-1 items-center justify-center rounded-full px-3 text-xs font-semibold transition hover:bg-white/10 hover:text-white sm:flex-none sm:px-4 sm:text-sm {{ request()->routeIs('live.show') ? 'bg-white/10 text-[color:var(--smkn-gold)]' : 'text-white/85' }}">
+                Live
+            </a>
             @if (config('events.enabled'))
                 <a href="{{ route('public.gallery.index') }}"
                    @if (request()->routeIs('public.gallery.*')) aria-current="page" @endif
