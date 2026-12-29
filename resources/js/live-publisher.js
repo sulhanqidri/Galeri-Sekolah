@@ -265,18 +265,18 @@ const initializeLivePublisher = () => {
     };
 
     const attachVideoTrack = async (newTrack) => {
-        const oldTrack = currentVideoTrack();
+        const oldTracks = state.stream ? state.stream.getVideoTracks() : [];
 
-        if (oldTrack && state.videoSender) {
+        if (state.videoSender) {
             await state.videoSender.replaceTrack(newTrack);
-        } else if (state.peer && !oldTrack) {
+        } else if (state.peer) {
             state.videoSender = createPreferredSender(state.peer, newTrack, 'video', 'video/h264');
         }
 
-        if (oldTrack) {
-            state.stream.removeTrack(oldTrack);
-            oldTrack.stop();
-        }
+        oldTracks.forEach((track) => {
+            state.stream.removeTrack(track);
+            if (track !== newTrack) track.stop();
+        });
 
         if (!state.stream) state.stream = new MediaStream();
         state.stream.addTrack(newTrack);
@@ -343,16 +343,16 @@ const initializeLivePublisher = () => {
         if (oldTrack) newTrack.enabled = oldTrack.enabled;
 
         try {
-            if (oldTrack && state.audioSender) {
+            if (state.audioSender) {
                 await state.audioSender.replaceTrack(newTrack);
             } else if (state.peer) {
                 state.audioSender = createPreferredSender(state.peer, newTrack, 'audio', 'audio/opus');
             }
 
-            if (oldTrack) {
-                state.stream.removeTrack(oldTrack);
-                oldTrack.stop();
-            }
+            state.stream.getAudioTracks().forEach((track) => {
+                state.stream.removeTrack(track);
+                if (track !== newTrack) track.stop();
+            });
 
             state.stream.addTrack(newTrack);
         } catch (error) {
@@ -583,7 +583,13 @@ const initializeLivePublisher = () => {
             });
             state.token = null;
 
-            setStatus('Sesi WHIP dibuat. Menunggu koneksi media...');
+            if (peer.connectionState === 'connected') {
+                setStatus('Siaran Live. Video dan audio sedang dikirim.', 'live');
+            } else if (peer.connectionState === 'failed') {
+                setStatus('Koneksi WebRTC gagal. Periksa jalur jaringan.', 'error');
+            } else {
+                setStatus('Sesi WHIP dibuat. Menunggu koneksi media...');
+            }
             startStats();
         } catch (error) {
             if (state.resourceUrl) {
