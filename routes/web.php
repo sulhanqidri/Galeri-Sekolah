@@ -8,6 +8,7 @@ use App\Http\Controllers\AlbumController;
 use App\Http\Controllers\EventController;
 use App\Http\Controllers\MediaController;
 use App\Http\Controllers\Live\LiveController;
+use App\Http\Controllers\Live\LivePublishTokenController;
 use App\Http\Controllers\PublicGalleryController;
 use Illuminate\Http\Request;
 use Illuminate\Support\Facades\Route;
@@ -19,7 +20,18 @@ Route::get('/', [PublicGalleryController::class, 'index'])
 Route::get('/live', [LiveController::class, 'show'])
     ->name('live.show');
 
-// Live publishing is restricted to active accounts with the live.manage permission.
+// Token issuance is restricted to active operators with live.manage.
+Route::post('/live/publish-token', [LivePublishTokenController::class, 'issue'])
+    ->middleware(['auth', 'account.active', 'can:live.manage', 'throttle:6,1'])
+    ->name('live.publish-token');
+
+// Called by Nginx auth_request for the initial WHIP offer. The encrypted
+// bearer token is the authorization proof; the route does not expose secrets.
+Route::get('/live/authorize-publish', [LivePublishTokenController::class, 'authorizePublish'])
+    ->middleware('throttle:120,1')
+    ->name('live.publish-authorize');
+
+// Live publishing UI is restricted to active accounts with live.manage.
 Route::get('/live/operator', [LiveController::class, 'operator'])
     ->middleware(['auth', 'account.active', 'can:live.manage'])
     ->name('live.operator');
@@ -99,7 +111,6 @@ if (config('events.enabled')) {
 
     Route::get('/galeri/{event}/album/{album}', [PublicGalleryController::class, 'album'])
         ->where('event', '[0-9A-HJKMNP-TV-Z]{26}')
-        ->where('album', '[0-9A-HJKMNP-TV-Z]{26}')
         ->name('public.gallery.album');
 
     Route::get('/galeri/{event}/album/{album}/media/{media}/{variant}', [PublicGalleryController::class, 'file'])

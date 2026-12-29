@@ -1,3 +1,5 @@
+import './live-publisher.js';
+
 const initPublicGalleryLightbox = () => {
     const modal = document.querySelector('#public-gallery-lightbox');
     if (!modal || modal.dataset.initialized === 'true') return;

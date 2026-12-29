@@ -19,13 +19,11 @@ class LiveController extends Controller
     }
 
     /**
-     * Temporary operator proof-of-concept using MediaMTX's built-in browser
-     * publisher, embedded under the same Nginx origin.
+     * Native browser publisher. Camera access is requested by the operator
+     * after an explicit interaction in the page.
      */
     public function operator(): View
     {
-        return view('live.operator', [
-            'publisherPath' => '/__stream/webrtc/live/publish',
-        ]);
+        return view('live.operator');
     }
 }
