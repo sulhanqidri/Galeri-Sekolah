@@ -202,7 +202,7 @@
         <div class="rounded-xl border border-[#F0DE9C] bg-[#FFFAE8] p-4">
             <h3 class="text-xs font-bold text-[#8E6B0B]">Catatan kompatibilitas</h3>
             <p class="mt-2 text-xs leading-5 text-[#78662F]">
-                Gunakan HTTPS dan izinkan kamera serta mikrofon. Kamera IP/RTSP memerlukan jalur ingest terpisah. Siaran otomatis dihentikan saat halaman Operator di-refresh, ditinggalkan, tab berpindah, atau browser masuk ke latar belakang. Muat ulang halaman Operator untuk memulai siaran baru.
+                Gunakan HTTPS dan izinkan kamera serta mikrofon. Kamera IP/RTSP memerlukan jalur ingest terpisah. Berpindah tab atau aplikasi tidak otomatis menghentikan Live. Tombol Hentikan menjadi kendali utama Operator. Jika ingin refresh, menutup tab, atau pindah halaman saat siaran aktif, browser akan meminta konfirmasi; batalkan untuk melanjutkan siaran.
             </p>
         </div>
     </section>
