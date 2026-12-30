@@ -118,7 +118,7 @@
                 </div>
             </section>
 
-            <section class="rounded-2xl border border-[#E0E3E1] bg-white p-4 sm:p-5">
+            <section class="rounded-xl border border-[#E0E3E1] bg-white p-3 sm:rounded-2xl sm:p-5">
                 <h3 class="text-sm font-semibold text-[#303832]">Kualitas siaran</h3>
                 <label class="mt-4 block text-xs font-semibold text-[#505A52]" for="live-quality-select">Resolusi target</label>
                 <select id="live-quality-select" data-live-quality
@@ -143,7 +143,7 @@
         </aside>
     </section>
 
-    <section class="rounded-2xl border border-[#E0E3E1] bg-white p-4 sm:p-5">
+    <section class="rounded-xl border border-[#E0E3E1] bg-white p-3 sm:rounded-2xl sm:p-5">
         <div class="flex flex-wrap items-center justify-between gap-2">
             <div>
                 <h3 class="text-sm font-semibold text-[#303832]">Monitoring kualitas siaran</h3>
