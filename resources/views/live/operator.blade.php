@@ -91,12 +91,7 @@
                 </summary>
                 <div class="space-y-3 sm:space-y-4">
 
-            <details open data-live-mobile-collapse class="overflow-hidden rounded-xl border border-[#E0E3E1] bg-white sm:rounded-2xl">
-        <summary class="flex min-h-12 cursor-pointer list-none items-center justify-between px-4 py-3 text-sm font-semibold text-[#303832] sm:hidden">
-            Monitoring kualitas siaran
-            <svg class="h-4 w-4 text-[#737A73]" viewBox="0 0 20 20" fill="none" aria-hidden="true"><path d="m5 7.5 5 5 5-5" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round"/></svg>
-        </summary>
-        <div class="p-3 sm:p-5">
+            <section class="rounded-xl border border-[#E0E3E1] bg-white p-3 sm:rounded-2xl sm:p-5">
                 <div class="flex items-center justify-between gap-3">
                     <h3 class="text-sm font-semibold text-[#303832]">Sumber perangkat</h3>
                     <span class="text-[10px] font-semibold uppercase tracking-[.12em] text-[#8A928B]">Browser media</span>
@@ -152,14 +147,19 @@
                     Resolusi dan FPS merupakan target. Hasil sebenarnya mengikuti kemampuan kamera, encoder, browser, dan jaringan.
                 </p>
             </section>
-
+        
                 </div>
             </details>
         </aside>
     </section>
 
-    <section class="rounded-xl border border-[#E0E3E1] bg-white p-3 sm:rounded-2xl sm:p-5">
-        <div class="flex flex-wrap items-center justify-between gap-2">
+    <details open data-live-mobile-collapse class="overflow-hidden rounded-xl border border-[#E0E3E1] bg-white sm:rounded-2xl">
+        <summary class="flex min-h-12 cursor-pointer list-none items-center justify-between px-4 py-3 text-sm font-semibold text-[#303832] sm:hidden">
+            Monitoring kualitas siaran
+            <svg class="h-4 w-4 text-[#737A73]" viewBox="0 0 20 20" fill="none" aria-hidden="true"><path d="m5 7.5 5 5 5-5" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round"/></svg>
+        </summary>
+        <div class="p-3 sm:p-5">
+        <div class="hidden flex-wrap items-center justify-between gap-2 sm:flex">
             <div>
                 <h3 class="text-sm font-semibold text-[#303832]">Monitoring kualitas siaran</h3>
                 <p class="mt-1 text-xs text-[#858D86]">Data diperbarui saat sesi WebRTC aktif.</p>
