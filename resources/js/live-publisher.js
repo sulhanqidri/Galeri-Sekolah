@@ -521,6 +521,7 @@ const initializeLivePublisher = () => {
 
         try {
             state.token = await fetchPublishToken();
+            if (state.disposed) return;
 
             peer = new RTCPeerConnection({
                 bundlePolicy: 'max-bundle',
@@ -549,6 +550,7 @@ const initializeLivePublisher = () => {
             await peer.setLocalDescription(offer);
             setStatus('Mengumpulkan kandidat koneksi WebRTC...');
             await waitForIceGathering(peer);
+            if (state.disposed) return;
 
             const response = await fetch(root.dataset.whipUrl, {
                 method: 'POST',
@@ -573,7 +575,21 @@ const initializeLivePublisher = () => {
             if (!location) throw new Error('MediaMTX tidak mengembalikan alamat sesi WHIP.');
 
             const returnedLocation = new URL(location, window.location.origin);
-            state.resourceUrl = new URL(returnedLocation.pathname + returnedLocation.search, window.location.origin).toString();
+            const resourceUrl = new URL(returnedLocation.pathname + returnedLocation.search, window.location.origin).toString();
+
+            // The page may have been hidden while the WHIP POST was in flight.
+            // Delete any late-created resource instead of allowing it to keep publishing.
+            if (state.disposed) {
+                fetch(resourceUrl, {
+                    method: 'DELETE',
+                    credentials: 'same-origin',
+                    cache: 'no-store',
+                    keepalive: true,
+                }).catch(() => {});
+                return;
+            }
+
+            state.resourceUrl = resourceUrl;
 
             const answer = await response.text();
             if (!answer) throw new Error('MediaMTX mengembalikan jawaban SDP kosong.');
@@ -582,6 +598,7 @@ const initializeLivePublisher = () => {
                 type: 'answer',
                 sdp: answer,
             });
+            if (state.disposed) return;
             state.token = null;
 
             if (peer.connectionState === 'connected') {
@@ -593,6 +610,7 @@ const initializeLivePublisher = () => {
             }
             startStats();
         } catch (error) {
+            if (state.disposed) return;
             if (state.resourceUrl) {
                 fetch(state.resourceUrl, {
                     method: 'DELETE',
