@@ -14,7 +14,7 @@
         <div>
             <p class="text-xs font-semibold text-[#1F5C3D]">Operator sekolah</p>
             <h2 class="mt-1 text-xl font-semibold tracking-tight text-[#303832] sm:text-2xl">Panel Live Streaming</h2>
-            <p class="mt-2 max-w-2xl text-sm leading-6 text-[#777C75]">
+            <p class="mt-2 hidden max-w-2xl text-sm leading-6 text-[#777C75] sm:block">
                 Gunakan kamera laptop, webcam USB, kamera HP, atau kamera profesional melalui capture card yang dikenali browser.
             </p>
         </div>
@@ -84,6 +84,13 @@
         </div>
 
         <aside class="space-y-3 sm:space-y-4">
+            <details open data-live-mobile-collapse class="space-y-3 sm:space-y-4">
+                <summary class="flex min-h-12 cursor-pointer list-none items-center justify-between rounded-xl border border-[#E0E3E1] bg-white px-4 py-3 text-sm font-semibold text-[#303832] sm:hidden">
+                    Pengaturan kamera & kualitas
+                    <svg class="h-4 w-4 text-[#737A73]" viewBox="0 0 20 20" fill="none" aria-hidden="true"><path d="m5 7.5 5 5 5-5" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round"/></svg>
+                </summary>
+                <div class="space-y-3 sm:space-y-4">
+
             <section class="rounded-xl border border-[#E0E3E1] bg-white p-3 sm:rounded-2xl sm:p-5">
                 <div class="flex items-center justify-between gap-3">
                     <h3 class="text-sm font-semibold text-[#303832]">Sumber perangkat</h3>
@@ -140,11 +147,26 @@
                     Resolusi dan FPS merupakan target. Hasil sebenarnya mengikuti kemampuan kamera, encoder, browser, dan jaringan.
                 </p>
             </section>
-        </aside>
+
+                </div>
+            </details>
+        </aside></aside>
     </section>
 
-    <section class="rounded-xl border border-[#E0E3E1] bg-white p-3 sm:rounded-2xl sm:p-5">
-        <div class="flex flex-wrap items-center justify-between gap-2">
+    <details open data-live-mobile-collapse class="overflow-hidden rounded-xl border border-[#E0E3E1] bg-white sm:rounded-2xl">
+        <summary class="flex min-h-12 cursor-pointer list-none items-center justify-between px-4 py-3 text-sm font-semibold text-[#303832] sm:hidden">
+            Monitoring kualitas siaran
+            <svg class="h-4 w-4 text-[#737A73]" viewBox="0 0 20 20" fill="none" aria-hidden="true"><path d="m5 7.5 5 5-5-5" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round"/></svg>
+        </summary>
+        <div class="p-3 sm:p-5">
+            <div class="flex flex-wrap items-center justify-between gap-2">
+                <div>
+                    <h3 class="text-sm font-semibold text-[#303832]">Monitoring kualitas siaran</h3>
+                    <p class="mt-1 text-xs text-[#858D86]">Data diperbarui saat sesi WebRTC aktif.</p>
+                </div>
+                <span class="text-[10px] font-semibold uppercase tracking-[.12em] text-[#8A928B]">WebRTC statistics</span>
+            </div>
+
             <div>
                 <h3 class="text-sm font-semibold text-[#303832]">Monitoring kualitas siaran</h3>
                 <p class="mt-1 text-xs text-[#858D86]">Data diperbarui saat sesi WebRTC aktif.</p>
@@ -190,9 +212,11 @@
                 <p data-live-stat-packets class="mt-2 text-xs font-bold leading-5 text-[#303832]">—</p>
             </div>
         </div>
-    </section>
 
-    <section class="grid gap-4 md:grid-cols-2">
+        </div>
+    </details>
+
+    <section class="hidden gap-4 sm:grid md:grid-cols-2">
         <div class="rounded-xl border border-[#DCE7DD] bg-[#F3F8F4] p-4">
             <h3 class="text-xs font-bold text-[#1F5C3D]">Perangkat yang dapat digunakan</h3>
             <p class="mt-2 text-xs leading-5 text-[#53695A]">
@@ -207,4 +231,14 @@
         </div>
     </section>
 </div>
+
+<script>
+(() => {
+    if (window.matchMedia('(max-width: 639px)').matches) {
+        document.querySelectorAll('[data-live-mobile-collapse]').forEach((panel) => {
+            panel.open = false;
+        });
+    }
+})();
+</script>
 @endsection
