@@ -902,13 +902,20 @@ const initializeLivePublisher = () => {
 
     updateControls();
 
-    // Stop immediately when the operator switches tabs/apps or the page is backgrounded.
-    // This is intentionally strict: Live must not continue outside the visible Operator page.
+    // Stop when the operator switches tabs/apps or the page is backgrounded.
+    // Some browser/platform transitions deliver blur before visibilitychange.
+    // This strict policy intentionally stops the stream whenever the browser loses focus.
+    const stopForBackground = () => {
+        releaseAll('Tab atau aplikasi browser berpindah ke latar belakang atau kehilangan fokus.');
+    };
+
     document.addEventListener('visibilitychange', () => {
         if (document.visibilityState === 'hidden') {
-            releaseAll('Tab atau aplikasi browser berpindah ke latar belakang.');
+            stopForBackground();
         }
     });
+
+    window.addEventListener('blur', stopForBackground, { once: true });
 
     // Also stop on refresh, tab close, browser close, and same-tab navigation.
     window.addEventListener('pagehide', () => {
