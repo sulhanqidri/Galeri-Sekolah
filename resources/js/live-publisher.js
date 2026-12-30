@@ -173,17 +173,18 @@ const initializeLivePublisher = () => {
         const hasAudio = Boolean(currentAudioTrack());
         const publishing = Boolean(state.peer) && !state.isStopping;
 
-        accessButton.disabled = state.isStarting || state.isStopping || publishing || hasVideo;
-        startButton.disabled = !hasVideo || state.isStarting || state.isStopping || publishing;
-        stopButton.disabled = !publishing || state.isStarting || state.isStopping;
+        accessButton.disabled = state.disposed || state.isStarting || state.isStopping || publishing || hasVideo;
+        startButton.disabled = state.disposed || !hasVideo || state.isStarting || state.isStopping || publishing;
+        stopButton.disabled = state.disposed || !publishing || state.isStarting || state.isStopping;
         if (typeof RTCPeerConnection === 'undefined') startButton.disabled = true;
-        cameraToggle.disabled = !hasVideo;
-        microphoneToggle.disabled = !hasAudio;
-        flipButton.disabled = !hasVideo || state.isStarting || state.isStopping;
-        cameraSelect.disabled = state.isStarting || state.isStopping;
-        microphoneSelect.disabled = state.isStarting || state.isStopping;
-        qualitySelect.disabled = state.isStarting || state.isStopping;
-        fpsSelect.disabled = state.isStarting || state.isStopping;
+        cameraToggle.disabled = state.disposed || !hasVideo;
+        microphoneToggle.disabled = state.disposed || !hasAudio;
+        flipButton.disabled = state.disposed || !hasVideo || state.isStarting || state.isStopping;
+        cameraSelect.disabled = state.disposed || state.isStarting || state.isStopping;
+        microphoneSelect.disabled = state.disposed || state.isStarting || state.isStopping;
+        qualitySelect.disabled = state.disposed || state.isStarting || state.isStopping;
+        fpsSelect.disabled = state.disposed || state.isStarting || state.isStopping;
+        refreshButton.disabled = state.disposed;
     };
 
     const populateSelect = (select, devices, placeholder, selectedValue, fallbackLabel) => {
@@ -776,25 +777,51 @@ const initializeLivePublisher = () => {
         }
     };
 
-    const releaseAll = () => {
+    const releaseAll = (reason = 'Halaman Operator ditinggalkan.') => {
         if (state.disposed) return;
         state.disposed = true;
 
-        if (state.statsTimer) window.clearInterval(state.statsTimer);
+        if (state.statsTimer) {
+            window.clearInterval(state.statsTimer);
+            state.statsTimer = null;
+        }
 
-        if (state.resourceUrl) {
-            fetch(state.resourceUrl, {
+        // Ask MediaMTX to delete the WHIP resource while the page is being hidden.
+        // keepalive lets the browser finish this small request during navigation.
+        const resourceUrl = state.resourceUrl;
+        state.resourceUrl = null;
+        if (resourceUrl) {
+            fetch(resourceUrl, {
                 method: 'DELETE',
                 credentials: 'same-origin',
+                cache: 'no-store',
                 keepalive: true,
             }).catch(() => {});
         }
 
-        if (state.peer) state.peer.close();
-        if (state.stream) state.stream.getTracks().forEach((track) => track.stop());
-        previewEmpty?.classList.remove('hidden');
+        // Closing the peer and local tracks is immediate even if DELETE cannot finish.
+        const peer = state.peer;
         state.peer = null;
-        state.stream = null;
+        state.videoSender = null;
+        state.audioSender = null;
+        state.token = null;
+        if (peer) peer.close();
+
+        if (state.stream) {
+            state.stream.getTracks().forEach((track) => track.stop());
+            state.stream = null;
+        }
+
+        preview?.pause();
+        if (preview) preview.srcObject = null;
+        previewEmpty?.classList.remove('hidden');
+
+        setStatus('Siaran dihentikan otomatis.', 'warning');
+        showError(
+            'Siaran dihentikan otomatis',
+            reason + ' Muat ulang halaman ini untuk memulai siaran baru.'
+        );
+        updateControls();
     };
 
     accessButton.addEventListener('click', requestAccess);
@@ -856,7 +883,19 @@ const initializeLivePublisher = () => {
     }
 
     updateControls();
-    window.addEventListener('pagehide', releaseAll, { once: true });
+
+    // Stop immediately when the operator switches tabs/apps or the page is backgrounded.
+    // This is intentionally strict: Live must not continue outside the visible Operator page.
+    document.addEventListener('visibilitychange', () => {
+        if (document.visibilityState === 'hidden') {
+            releaseAll('Tab atau aplikasi browser berpindah ke latar belakang.');
+        }
+    });
+
+    // Also stop on refresh, tab close, browser close, and same-tab navigation.
+    window.addEventListener('pagehide', () => {
+        releaseAll('Halaman Operator ditutup, di-refresh, atau ditinggalkan.');
+    }, { once: true });
 };
 
 if (document.readyState === 'loading') {
