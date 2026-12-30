@@ -13,7 +13,7 @@
         <div>
             <p class="gallery-eyebrow">Live sekolah</p>
             <h1 class="gallery-heading mt-3">Siaran Langsung</h1>
-            <p class="gallery-muted mt-2 max-w-2xl text-sm leading-6">
+            <p class="gallery-muted mt-2 hidden max-w-2xl text-sm leading-6 sm:block">
                 Saksikan kegiatan sekolah secara langsung melalui halaman resmi Galeri Sekolah.
             </p>
         </div>
@@ -59,12 +59,12 @@
             </div>
         </div>
 
-        <div class="flex flex-col gap-3 px-3 py-3.5 sm:flex-row sm:items-center sm:justify-between sm:px-6 sm:py-4">
+        <div class="flex flex-col gap-2 px-3 py-3 sm:flex-row sm:items-center sm:justify-between sm:px-6 sm:py-4">
             <div>
-                <p id="live-status" role="status" aria-live="polite" class="text-sm font-semibold text-[#343B35]">
+                <p id="live-status" role="status" aria-live="polite" class="text-sm font-semibold leading-5 text-[#343B35]">
                     Memeriksa ketersediaan siaran...
                 </p>
-                <p class="mt-1 text-xs leading-5 text-[#858D86]">
+                <p class="mt-1 hidden text-xs leading-5 text-[#858D86] sm:block">
                     Video akan tersedia ketika operator sekolah memulai siaran.
                 </p>
             </div>
@@ -75,7 +75,7 @@
         </div>
     </section>
 
-    <section class="grid gap-3 sm:grid-cols-2 sm:gap-4">
+    <section class="hidden gap-3 sm:grid sm:grid-cols-2 sm:gap-4">
         <div class="rounded-xl border border-[#E4E3DA] bg-white p-4 sm:rounded-2xl sm:p-5">
             <p class="text-xs font-extrabold uppercase tracking-[.12em] text-[#1F5C3D]">Informasi</p>
             <h2 class="mt-2 text-base font-bold text-[#202821]">Satu alamat untuk setiap kegiatan</h2>
