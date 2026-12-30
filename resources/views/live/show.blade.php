@@ -8,8 +8,8 @@
 @endpush
 
 @section('content')
-<div class="space-y-7">
-    <section class="flex flex-col justify-between gap-4 sm:flex-row sm:items-end">
+<div class="space-y-5 sm:space-y-7">
+    <section class="flex flex-col justify-between gap-3 sm:flex-row sm:items-end sm:gap-4">
         <div>
             <p class="gallery-eyebrow">Live sekolah</p>
             <h1 class="gallery-heading mt-3">Siaran Langsung</h1>
@@ -27,8 +27,8 @@
         @endauth
     </section>
 
-    <section class="overflow-hidden rounded-3xl border border-[#E4E3DA] bg-white shadow-[0_18px_55px_rgba(13,43,29,0.08)]">
-        <div class="relative aspect-video min-h-[220px] bg-[#071B12]">
+    <section class="overflow-hidden rounded-2xl border border-[#E4E3DA] bg-white shadow-[0_12px_32px_rgba(13,43,29,0.07)] sm:rounded-3xl sm:shadow-[0_18px_55px_rgba(13,43,29,0.08)]">
+        <div class="relative aspect-video min-h-0 bg-[#071B12]">
             <video
                 id="live-video"
                 class="absolute inset-0 h-full w-full bg-[#071B12] object-contain"
@@ -53,13 +53,13 @@
                 </p>
             </div>
 
-            <div class="absolute left-4 top-4 inline-flex items-center gap-2 rounded-full border border-white/15 bg-black/45 px-3 py-1.5 text-[11px] font-bold uppercase tracking-[.12em] text-white backdrop-blur">
+            <div class="absolute left-3 top-3 inline-flex items-center gap-1.5 rounded-full border border-white/15 bg-black/45 px-2.5 py-1.5 text-[10px] sm:left-4 sm:top-4 sm:gap-2 sm:px-3 sm:text-[11px] font-bold uppercase tracking-[.12em] text-white backdrop-blur">
                 <span class="h-2 w-2 rounded-full bg-red-500"></span>
                 Live
             </div>
         </div>
 
-        <div class="flex flex-col gap-3 px-5 py-4 sm:flex-row sm:items-center sm:justify-between sm:px-6">
+        <div class="flex flex-col gap-3 px-3 py-3.5 sm:flex-row sm:items-center sm:justify-between sm:px-6 sm:py-4">
             <div>
                 <p id="live-status" role="status" aria-live="polite" class="text-sm font-semibold text-[#343B35]">
                     Memeriksa ketersediaan siaran...
@@ -69,14 +69,14 @@
                 </p>
             </div>
             <button id="live-retry" type="button"
-                    class="inline-flex min-h-10 items-center justify-center rounded-xl border border-[#D5DBD6] bg-white px-4 py-2 text-xs font-bold text-[#3F4A41] transition hover:border-[#B9CEBF] hover:bg-[#F5F8F5]">
+                    class="inline-flex min-h-11 w-full items-center justify-center rounded-xl border border-[#D5DBD6] bg-white px-4 py-2 text-xs font-bold text-[#3F4A41] transition hover:border-[#B9CEBF] hover:bg-[#F5F8F5] sm:w-auto">
                 Muat ulang pemutar
             </button>
         </div>
     </section>
 
-    <section class="grid gap-4 sm:grid-cols-2">
-        <div class="rounded-2xl border border-[#E4E3DA] bg-white p-5">
+    <section class="grid gap-3 sm:grid-cols-2 sm:gap-4">
+        <div class="rounded-xl border border-[#E4E3DA] bg-white p-4 sm:rounded-2xl sm:p-5">
             <p class="text-xs font-extrabold uppercase tracking-[.12em] text-[#1F5C3D]">Informasi</p>
             <h2 class="mt-2 text-base font-bold text-[#202821]">Satu alamat untuk setiap kegiatan</h2>
             <p class="mt-2 text-sm leading-6 text-[#737A73]">
