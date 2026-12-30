@@ -902,22 +902,23 @@ const initializeLivePublisher = () => {
 
     updateControls();
 
-    // Stop when the operator switches tabs/apps or the page is backgrounded.
-    // Some browser/platform transitions deliver blur before visibilitychange.
-    // This strict policy intentionally stops the stream whenever the browser loses focus.
-    const stopForBackground = () => {
-        releaseAll('Tab atau aplikasi browser berpindah ke latar belakang atau kehilangan fokus.');
+    // Tab/app switching must not stop a live broadcast. The operator keeps control
+    // through the explicit Stop button while this page remains open.
+    // If the operator tries to refresh, close, or navigate away while publishing,
+    // let the browser ask for confirmation first.
+    const confirmLeaveWhilePublishing = (event) => {
+        if (!state.peer && !state.resourceUrl && !state.isStarting) return;
+
+        event.preventDefault();
+        // Modern browsers show their own generic confirmation dialog.
+        event.returnValue = '';
+        return '';
     };
 
-    document.addEventListener('visibilitychange', () => {
-        if (document.visibilityState === 'hidden') {
-            stopForBackground();
-        }
-    });
+    window.addEventListener('beforeunload', confirmLeaveWhilePublishing);
 
-    window.addEventListener('blur', stopForBackground, { once: true });
-
-    // Also stop on refresh, tab close, browser close, and same-tab navigation.
+    // If the operator confirms leaving (or the browser closes unexpectedly),
+    // release the WHIP resource and local camera/microphone tracks.
     window.addEventListener('pagehide', () => {
         releaseAll('Halaman Operator ditutup, di-refresh, atau ditinggalkan.');
     }, { once: true });
