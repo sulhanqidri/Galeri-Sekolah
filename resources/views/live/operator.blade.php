@@ -202,7 +202,7 @@
         <div class="rounded-xl border border-[#F0DE9C] bg-[#FFFAE8] p-4">
             <h3 class="text-xs font-bold text-[#8E6B0B]">Catatan kompatibilitas</h3>
             <p class="mt-2 text-xs leading-5 text-[#78662F]">
-                Gunakan HTTPS dan izinkan kamera serta mikrofon. Kamera IP/RTSP memerlukan jalur ingest terpisah. Browser HP dapat menghentikan siaran ketika aplikasi masuk ke latar belakang atau layar terkunci.
+                Gunakan HTTPS dan izinkan kamera serta mikrofon. Kamera IP/RTSP memerlukan jalur ingest terpisah. Siaran otomatis dihentikan saat halaman Operator di-refresh, ditinggalkan, tab berpindah, atau browser masuk ke latar belakang. Muat ulang halaman Operator untuk memulai siaran baru.
             </p>
         </div>
     </section>
