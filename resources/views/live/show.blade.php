@@ -159,7 +159,7 @@
             }
 
             const manifest = await response.text();
-            const lines = manifest.split(/\\r?\\n/);
+            const lines = manifest.split(/\r?\n/);
             const options = [];
 
             for (let index = 0; index < lines.length; index++) {
@@ -167,7 +167,7 @@
 
                 if (!line.startsWith('#EXT-X-STREAM-INF:')) continue;
 
-                const resolution = line.match(/RESOLUTION=(\\d+)x(\\d+)/);
+                const resolution = line.match(/RESOLUTION=(\d+)x(\d+)/);
                 const uri = lines.slice(index + 1)
                     .find((item) => item.trim() && !item.trim().startsWith('#'));
 
