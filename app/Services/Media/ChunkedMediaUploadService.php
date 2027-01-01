@@ -424,16 +424,48 @@ final class ChunkedMediaUploadService
             return $media;
         } catch (Throwable $exception) {
             $locked->refresh();
+
+            // A request can fail after the media transaction committed (for
+            // example, while returning the response or cleaning temp chunks).
+            // Recover the already-created media instead of marking it failed
+            // and allowing a duplicate upload on the next retry.
+            if ($locked->status === 'completed' && $locked->media_id !== null) {
+                $disk->deleteDirectory($directory);
+
+                return Media::query()->findOrFail($locked->media_id);
+            }
+
+            $reservation = MediaUploadReservation::query()
+                ->whereKey($locked->reservation_id)
+                ->first();
+
+            if (
+                $reservation !== null
+                && in_array($reservation->status, ['processing', 'committed'], true)
+                && $reservation->media_id !== null
+            ) {
+                $existingMedia = Media::query()->find($reservation->media_id);
+
+                if ($existingMedia !== null) {
+                    $locked->fill([
+                        'status' => 'completed',
+                        'media_id' => $existingMedia->getKey(),
+                        'completed_at' => now(),
+                        'expires_at' => now()->addDays(7),
+                    ])->save();
+
+                    $disk->deleteDirectory($directory);
+
+                    return $existingMedia;
+                }
+            }
+
             $locked->fill([
                 'status' => 'failed',
                 'expires_at' => now()->addDays(1),
             ])->save();
 
             $disk->deleteDirectory($directory);
-
-            $reservation = MediaUploadReservation::query()
-                ->whereKey($locked->reservation_id)
-                ->first();
 
             if (
                 $reservation !== null
@@ -497,6 +529,15 @@ final class ChunkedMediaUploadService
 
                 $count++;
             }
+        }
+
+        $oldSessions = MediaUploadSession::query()
+            ->whereIn('status', ['completed', 'failed', 'expired'])
+            ->where('updated_at', '<=', now()->subDays(7))
+            ->get();
+
+        foreach ($oldSessions as $oldSession) {
+            $disk->deleteDirectory($this->chunkDirectory($oldSession));
         }
 
         MediaUploadSession::query()
