@@ -309,6 +309,12 @@ final class ProcessMedia implements ShouldQueue
         $web = $workRoot.'/image.webp';
         $thumbnail = $workRoot.'/thumbnail.webp';
 
+        $webQuality = max(65, min(95, (int) config('media.image_web_quality', 82)));
+        $thumbnailQuality = max(60, min(90, (int) config('media.image_thumbnail_quality', 76)));
+        $webEffort = max(0, min(6, (int) config('media.image_web_effort', 5)));
+        $webDimension = max(480, min(4096, (int) config('media.image_max_dimension', 1920)));
+        $thumbnailDimension = max(160, min(960, (int) config('media.image_thumbnail_dimension', 480)));
+
         $this->run(
             ['vips', 'autorot', $source, $normalized],
             180
@@ -339,10 +345,10 @@ final class ProcessMedia implements ShouldQueue
             [
                 'vips', 'thumbnail',
                 $normalized,
-                $web.'[Q=82]',
-                '1920',
+                $web.'[Q='.$webQuality.',effort='.$webEffort.',smart_subsample=true,strip=true]',
+                (string) $webDimension,
                 '--height',
-                '1920',
+                (string) $webDimension,
                 '--size',
                 'down',
             ],
@@ -353,10 +359,10 @@ final class ProcessMedia implements ShouldQueue
             [
                 'vips', 'thumbnail',
                 $normalized,
-                $thumbnail.'[Q=78]',
-                '480',
+                $thumbnail.'[Q='.$thumbnailQuality.',effort='.$webEffort.',smart_subsample=true,strip=true]',
+                (string) $thumbnailDimension,
                 '--height',
-                '480',
+                (string) $thumbnailDimension,
                 '--size',
                 'down',
             ],
@@ -462,6 +468,20 @@ final class ProcessMedia implements ShouldQueue
         $video = $workRoot.'/video.mp4';
         $poster = $workRoot.'/poster.jpg';
 
+        $videoCrf = max(20, min(32, (int) config('media.video_crf', 27)));
+        $videoThreads = max(1, min(2, (int) config('media.video_threads', 1)));
+        $videoDimension = max(480, min(4096, (int) config('media.video_max_dimension', 1920)));
+        $videoAudioBitrate = (string) config('media.video_audio_bitrate', '96k');
+        $videoPreset = (string) config('media.video_preset', 'faster');
+
+        if (! in_array($videoPreset, ['ultrafast', 'superfast', 'veryfast', 'faster', 'fast', 'medium'], true)) {
+            $videoPreset = 'faster';
+        }
+
+        // Scale down oversized sources only. min(iw,ih) prevents low-resolution
+        // recordings from being enlarged and falsely presented as HD.
+        $scaleFilter = "scale=w='min({$videoDimension},iw)':h='min({$videoDimension},ih)':force_original_aspect_ratio=decrease:force_divisible_by=2";
+
         $this->run(
             [
                 'ffmpeg',
@@ -473,13 +493,14 @@ final class ProcessMedia implements ShouldQueue
                 '-map', '0:a:0?',
                 '-sn',
                 '-dn',
-                '-vf', 'scale=1920:1920:force_original_aspect_ratio=decrease:force_divisible_by=2',
+                '-vf', $scaleFilter,
                 '-c:v', 'libx264',
-                '-preset', 'veryfast',
-                '-crf', '27',
+                '-preset', $videoPreset,
+                '-crf', (string) $videoCrf,
+                '-threads', (string) $videoThreads,
                 '-pix_fmt', 'yuv420p',
                 '-c:a', 'aac',
-                '-b:a', '128k',
+                '-b:a', $videoAudioBitrate,
                 '-movflags', '+faststart',
                 '-t', (string) $maximumDuration,
                 $video,
