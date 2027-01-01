@@ -19,6 +19,20 @@ return [
         20000000
     ),
 
+    // Image delivery stays in broadly compatible WebP. Do not upscale sources.
+    'image_web_quality' => (int) env('MEDIA_IMAGE_WEB_QUALITY', 82),
+    'image_thumbnail_quality' => (int) env('MEDIA_IMAGE_THUMBNAIL_QUALITY', 76),
+    'image_web_effort' => (int) env('MEDIA_IMAGE_WEB_EFFORT', 5),
+    'image_max_dimension' => (int) env('MEDIA_IMAGE_MAX_DIMENSION', 1920),
+    'image_thumbnail_dimension' => (int) env('MEDIA_IMAGE_THUMBNAIL_DIMENSION', 480),
+
+    // Limit video encoding to one codec thread by default on small VMs.
+    'video_crf' => (int) env('MEDIA_VIDEO_CRF', 27),
+    'video_preset' => env('MEDIA_VIDEO_PRESET', 'faster'),
+    'video_threads' => (int) env('MEDIA_VIDEO_THREADS', 1),
+    'video_audio_bitrate' => env('MEDIA_VIDEO_AUDIO_BITRATE', '96k'),
+    'video_max_dimension' => (int) env('MEDIA_VIDEO_MAX_DIMENSION', 1920),
+
     'image_derived_reserve_bytes' => (int) env(
         'MEDIA_IMAGE_DERIVED_RESERVE_BYTES',
         10 * 1024 * 1024
