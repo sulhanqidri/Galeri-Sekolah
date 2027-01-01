@@ -113,18 +113,21 @@
     const qualityControl = document.getElementById('live-quality-control');
     const qualitySelect = document.getElementById('live-quality');
     const source = video.dataset.hlsPath;
+    const fallbackSource = video.dataset.hlsFallback || source;
+
+    let activeSource = source;
     let hls = null;
     let retryTimer = null;
-    let nativeQualityOptions = [];
+    let primaryProbeTimer = null;
 
     function setStatus(message, available = false) {
         status.textContent = message;
         emptyState.classList.toggle('hidden', available);
-        if (available) {
-            return;
+
+        if (!available) {
+            emptyTitle.textContent = 'Siaran belum tersedia';
+            emptyDescription.textContent = 'Halaman ini akan mencoba kembali secara otomatis ketika siaran dimulai.';
         }
-        emptyTitle.textContent = 'Siaran belum tersedia';
-        emptyDescription.textContent = 'Halaman ini akan mencoba kembali secara otomatis ketika siaran dimulai.';
     }
 
     function populateQualityOptions(options) {
@@ -147,10 +150,13 @@
         qualityControl.classList.toggle('flex', options.length > 1);
     }
 
-    async function loadNativeQualityOptions() {
+    async function loadNativeQualityOptions(manifestUrl) {
         try {
-            const response = await fetch(source, { cache: 'no-store' });
-            if (!response.ok) return;
+            const response = await fetch(manifestUrl, { cache: 'no-store' });
+            if (!response.ok) {
+                populateQualityOptions([]);
+                return;
+            }
 
             const manifest = await response.text();
             const lines = manifest.split(/\\r?\\n/);
@@ -162,7 +168,8 @@
                 if (!line.startsWith('#EXT-X-STREAM-INF:')) continue;
 
                 const resolution = line.match(/RESOLUTION=(\\d+)x(\\d+)/);
-                const uri = lines.slice(index + 1).find((item) => item.trim() && !item.trim().startsWith('#'));
+                const uri = lines.slice(index + 1)
+                    .find((item) => item.trim() && !item.trim().startsWith('#'));
 
                 if (!uri) continue;
 
@@ -173,17 +180,151 @@
                     : (width > 0 ? width + ' px' : 'Kualitas ' + (options.length + 1));
 
                 options.push({
-                    value: new URL(uri.trim(), new URL(source, window.location.href)).toString(),
+                    value: new URL(uri.trim(), new URL(manifestUrl, window.location.href)).toString(),
                     label,
                 });
             }
 
-            nativeQualityOptions = options;
             populateQualityOptions(options);
         } catch {
-            // A single-variant HLS playlist does not expose manual quality levels.
             populateQualityOptions([]);
         }
+    }
+
+    async function primaryManifestAvailable() {
+        try {
+            const response = await fetch(source, { cache: 'no-store' });
+            if (!response.ok) return false;
+
+            const manifest = await response.text();
+            return manifest.includes('#EXTM3U')
+                && manifest.includes('#EXT-X-STREAM-INF');
+        } catch {
+            return false;
+        }
+    }
+
+    function schedulePrimaryProbe() {
+        window.clearTimeout(primaryProbeTimer);
+
+        if (activeSource !== fallbackSource || source === fallbackSource) return;
+
+        primaryProbeTimer = window.setTimeout(async () => {
+            if (await primaryManifestAvailable()) {
+                attachPlayer(source);
+                return;
+            }
+
+            schedulePrimaryProbe();
+        }, 8000);
+    }
+
+    function scheduleRetry(target) {
+        window.clearTimeout(retryTimer);
+        retryTimer = window.setTimeout(async () => {
+            if (target === fallbackSource && source !== fallbackSource) {
+                attachPlayer(await primaryManifestAvailable() ? source : fallbackSource);
+                return;
+            }
+
+            attachPlayer(target);
+        }, 8000);
+    }
+
+    function attachPlayer(target = source) {
+        window.clearTimeout(retryTimer);
+        window.clearTimeout(primaryProbeTimer);
+
+        if (hls) {
+            hls.destroy();
+            hls = null;
+        }
+
+        activeSource = target;
+        populateQualityOptions([]);
+
+        video.pause();
+        video.removeAttribute('src');
+        video.load();
+        setStatus('Memeriksa ketersediaan siaran...');
+
+        if (video.canPlayType('application/vnd.apple.mpegurl')) {
+            video.src = target;
+            loadNativeQualityOptions(target);
+
+            video.addEventListener('loadedmetadata', () => {
+                setStatus('Siaran tersedia. Tekan putar untuk menonton.', true);
+                video.play().catch(() => {});
+                schedulePrimaryProbe();
+            }, { once: true });
+
+            video.addEventListener('error', () => {
+                setStatus('Belum ada siaran aktif atau koneksi ke video terputus.');
+
+                if (target === source && fallbackSource !== source) {
+                    attachPlayer(fallbackSource);
+                } else {
+                    scheduleRetry(target);
+                }
+            }, { once: true });
+
+            video.load();
+            return;
+        }
+
+        if (window.Hls && window.Hls.isSupported()) {
+            hls = new window.Hls({
+                enableWorker: true,
+                lowLatencyMode: true,
+                backBufferLength: 30,
+                liveSyncDurationCount: 3,
+                maxLiveSyncPlaybackRate: 1.5,
+            });
+
+            hls.loadSource(target);
+            hls.attachMedia(video);
+
+            hls.on(window.Hls.Events.MANIFEST_PARSED, () => {
+                const levels = hls.levels.map((level, index) => {
+                    const label = level.height
+                        ? level.height + 'p'
+                        : (level.width ? level.width + ' px' : 'Kualitas ' + (index + 1));
+
+                    return { value: index, label };
+                });
+
+                populateQualityOptions(levels);
+                setStatus('Siaran tersedia. Tekan putar untuk menonton.', true);
+
+                video.play().catch(() => {
+                    setStatus('Siaran tersedia. Tekan tombol putar untuk menonton.', true);
+                });
+
+                schedulePrimaryProbe();
+            });
+
+            hls.on(window.Hls.Events.ERROR, (_event, data) => {
+                if (!data.fatal) return;
+
+                setStatus('Belum ada siaran aktif atau koneksi ke video terputus.');
+
+                if (data.type === window.Hls.ErrorTypes.MEDIA_ERROR) {
+                    hls.recoverMediaError();
+                    return;
+                }
+
+                if (target === source && fallbackSource !== source) {
+                    attachPlayer(fallbackSource);
+                    return;
+                }
+
+                scheduleRetry(target);
+            });
+
+            return;
+        }
+
+        setStatus('Browser ini belum mendukung pemutaran HLS.');
     }
 
     qualitySelect.addEventListener('change', () => {
@@ -193,10 +334,10 @@
         }
 
         const selected = qualitySelect.value === '-1'
-            ? source
+            ? activeSource
             : qualitySelect.value;
 
-        if (selected === video.src || (!video.src && selected === source)) return;
+        if (selected === video.src) return;
 
         const wasPlaying = !video.paused;
         const currentTime = Number.isFinite(video.currentTime) ? video.currentTime : 0;
@@ -213,89 +354,8 @@
         }, { once: true });
     });
 
-    function attachPlayer() {
-        window.clearTimeout(retryTimer);
-
-        if (hls) {
-            hls.destroy();
-            hls = null;
-        }
-
-        video.pause();
-        video.removeAttribute('src');
-        video.load();
-        setStatus('Memeriksa ketersediaan siaran...');
-
-        if (video.canPlayType('application/vnd.apple.mpegurl')) {
-            video.src = source;
-            loadNativeQualityOptions();
-            video.addEventListener('loadedmetadata', () => {
-                setStatus('Siaran tersedia. Tekan putar untuk menonton.', true);
-            }, { once: true });
-            video.addEventListener('error', () => {
-                setStatus('Belum ada siaran aktif atau koneksi ke video terputus.');
-                retryTimer = window.setTimeout(attachPlayer, 8000);
-            }, { once: true });
-            video.load();
-            return;
-        }
-
-        if (window.Hls && window.Hls.isSupported()) {
-            hls = new window.Hls({
-                enableWorker: true,
-                lowLatencyMode: true,
-                backBufferLength: 30,
-                liveSyncDurationCount: 3,
-                maxLiveSyncPlaybackRate: 1.5,
-            });
-
-            hls.loadSource(source);
-            hls.attachMedia(video);
-
-            hls.on(window.Hls.Events.MANIFEST_PARSED, () => {
-                const levels = hls.levels.map((level, index) => {
-                    const label = level.height
-                        ? level.height + 'p'
-                        : (level.width ? level.width + ' px' : 'Kualitas ' + (index + 1));
-
-                    return { value: index, label };
-                });
-
-                populateQualityOptions(levels);
-                setStatus('Siaran tersedia. Tekan putar untuk menonton.', true);
-                video.play().catch(() => {
-                    setStatus('Siaran tersedia. Tekan tombol putar untuk menonton.', true);
-                });
-            });
-
-            hls.on(window.Hls.Events.ERROR, (_event, data) => {
-                if (!data.fatal) {
-                    return;
-                }
-
-                setStatus('Belum ada siaran aktif atau koneksi ke video terputus.');
-
-                if (data.type === window.Hls.ErrorTypes.NETWORK_ERROR) {
-                    retryTimer = window.setTimeout(() => hls && hls.startLoad(), 8000);
-                    return;
-                }
-
-                if (data.type === window.Hls.ErrorTypes.MEDIA_ERROR) {
-                    hls.recoverMediaError();
-                    return;
-                }
-
-                retryTimer = window.setTimeout(attachPlayer, 8000);
-            });
-
-            return;
-        }
-
-        setStatus('Browser ini belum mendukung pemutaran HLS.');
-    }
-
-    retryButton.addEventListener('click', attachPlayer);
-    attachPlayer();
+    retryButton.addEventListener('click', () => attachPlayer(source));
+    attachPlayer(source);
 })();
 </script>
 @endsection
