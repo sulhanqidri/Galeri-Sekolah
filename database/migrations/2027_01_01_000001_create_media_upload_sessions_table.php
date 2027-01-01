@@ -80,6 +80,32 @@ return new class extends Migration
             ADD CONSTRAINT media_upload_sessions_status_check
             CHECK (status IN ('uploading', 'finalizing', 'completed', 'failed', 'expired'))
         ");
+
+        DB::unprepared(<<<'SQL'
+            DO $grant$
+            BEGIN
+                IF EXISTS (
+                    SELECT 1 FROM pg_roles WHERE rolname = 'galeri_app'
+                ) THEN
+                    REVOKE ALL PRIVILEGES
+                        ON TABLE public.media_upload_sessions
+                        FROM galeri_app;
+
+                    GRANT SELECT, INSERT, UPDATE, DELETE
+                        ON TABLE public.media_upload_sessions
+                        TO galeri_app;
+
+                    REVOKE ALL PRIVILEGES
+                        ON SEQUENCE public.media_upload_sessions_id_seq
+                        FROM galeri_app;
+
+                    GRANT USAGE, SELECT
+                        ON SEQUENCE public.media_upload_sessions_id_seq
+                        TO galeri_app;
+                END IF;
+            END
+            $grant$;
+        SQL);
     }
 
     public function down(): void
