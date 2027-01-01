@@ -14,7 +14,10 @@ class LiveController extends Controller
     public function show(): View
     {
         return view('live.show', [
-            'hlsPath' => '/__stream/hls/live/index.m3u8',
+            // Prefer the adaptive master playlist. The legacy MediaMTX playlist
+            // remains available as a fallback while ABR is unavailable.
+            'hlsPath' => '/__stream/abr/master.m3u8',
+            'hlsFallbackPath' => '/__stream/hls/live/index.m3u8',
         ]);
     }
 
