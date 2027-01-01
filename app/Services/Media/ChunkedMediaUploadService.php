@@ -130,27 +130,38 @@ final class ChunkedMediaUploadService
         );
 
         try {
-            $session = MediaUploadSession::query()->create([
-                'uploaded_by_user_id' => $actor->getKey(),
-                'event_id' => $event->getKey(),
-                'album_id' => $album->getKey(),
-                'reservation_id' => $reservation->getKey(),
-                'idempotency_key' => $idempotencyKey,
-                'original_filename' => $filename,
-                'client_mime_type' => $mime,
-                'expected_size_bytes' => $size,
-                'chunk_size_bytes' => self::CHUNK_SIZE_BYTES,
-                'total_chunks' => (int) ceil($size / self::CHUNK_SIZE_BYTES),
-                'received_chunks' => [],
-                'status' => 'uploading',
-                'expires_at' => now()->addHours(self::SESSION_TTL_HOURS),
-            ]);
+            return DB::transaction(function () use (
+                $actor,
+                $event,
+                $album,
+                $reservation,
+                $idempotencyKey,
+                $filename,
+                $mime,
+                $size
+            ): MediaUploadSession {
+                $session = MediaUploadSession::query()->create([
+                    'uploaded_by_user_id' => $actor->getKey(),
+                    'event_id' => $event->getKey(),
+                    'album_id' => $album->getKey(),
+                    'reservation_id' => $reservation->getKey(),
+                    'idempotency_key' => $idempotencyKey,
+                    'original_filename' => $filename,
+                    'client_mime_type' => $mime,
+                    'expected_size_bytes' => $size,
+                    'chunk_size_bytes' => self::CHUNK_SIZE_BYTES,
+                    'total_chunks' => (int) ceil($size / self::CHUNK_SIZE_BYTES),
+                    'received_chunks' => [],
+                    'status' => 'uploading',
+                    'expires_at' => now()->addHours(self::SESSION_TTL_HOURS),
+                ]);
 
-            // Keep the quota reservation alive for the full resumable-upload window.
-            $reservation->expires_at = $session->expires_at;
-            $reservation->save();
+                // Keep the quota reservation alive for the full resumable-upload window.
+                $reservation->expires_at = $session->expires_at;
+                $reservation->save();
 
-            return $session;
+                return $session;
+            }, 3);
         } catch (Throwable $exception) {
             $this->quotas->release($reservation, 'upload_session_create_failed');
             throw $exception;
