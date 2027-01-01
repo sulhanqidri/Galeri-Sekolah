@@ -77,6 +77,8 @@
                   data-chunk-size-bytes="{{ 4 * 1024 * 1024 }}"
                   class="mt-5 space-y-4">
                 @csrf
+                <input type="hidden" name="idempotency_key"
+                       value="{{ (string) \Illuminate\Support\Str::uuid() }}">
                 <div>
                     <label for="media-files" class="mb-2 block text-sm font-semibold text-slate-700">
                         Pilih beberapa file
