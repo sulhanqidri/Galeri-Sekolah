@@ -71,13 +71,12 @@
                   action="{{ route('events.albums.media.store', [$event, $album]) }}"
                   enctype="multipart/form-data"
                   data-media-upload-form
+                  data-upload-sessions-url="{{ route('events.albums.media.uploads.store', [$event, $album]) }}"
                   data-max-files="10"
                   data-max-total-bytes="{{ 100 * 1024 * 1024 }}"
+                  data-chunk-size-bytes="{{ 4 * 1024 * 1024 }}"
                   class="mt-5 space-y-4">
                 @csrf
-                <input type="hidden" name="idempotency_key"
-                       value="{{ (string) \Illuminate\Support\Str::uuid() }}">
-
                 <div>
                     <label for="media-files" class="mb-2 block text-sm font-semibold text-slate-700">
                         Pilih beberapa file
@@ -93,6 +92,8 @@
                         Format: JPG, PNG, WebP, MP4, MOV, WebM. Maksimal 10 file per pengiriman.
                     </p>
                 </div>
+
+                <div data-upload-progress-list class="hidden space-y-3" aria-live="polite"></div>
 
                 <div class="flex justify-end">
                     <button type="submit"
