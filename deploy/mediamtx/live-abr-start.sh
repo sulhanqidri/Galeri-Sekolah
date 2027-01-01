@@ -85,6 +85,15 @@ else
     BITRATES=(600k)
 fi
 
+# If the incoming codec cannot be copied into the top rendition, limit the
+# ladder to two outputs so a small VM never starts three simultaneous encoders.
+if [[ "$VIDEO_CODEC" != "h264" ]] && (( ${#NAMES[@]} > 2 )); then
+    NAMES=("${NAMES[@]:0:2}")
+    WIDTHS=("${WIDTHS[@]:0:2}")
+    HEIGHTS=("${HEIGHTS[@]:0:2}")
+    BITRATES=("${BITRATES[@]:0:2}")
+fi
+
 find "$OUTPUT_DIR" -mindepth 1 -maxdepth 1 -type f -delete
 
 args=(
