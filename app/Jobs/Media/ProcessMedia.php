@@ -341,6 +341,14 @@ final class ProcessMedia implements ShouldQueue
             throw new RuntimeException('Image dimensions exceed processing limits.');
         }
 
+        // Preserve more detail for small originals; large sources are already
+        // reduced to the delivery dimension and can use slightly stronger compression.
+        if ($pixels <= 2000000) {
+            $webQuality = min(90, $webQuality + 3);
+        } elseif ($pixels >= 20000000) {
+            $webQuality = max(74, $webQuality - 2);
+        }
+
         $this->run(
             [
                 'vips', 'thumbnail',
@@ -469,6 +477,16 @@ final class ProcessMedia implements ShouldQueue
         $poster = $workRoot.'/poster.jpg';
 
         $videoCrf = max(20, min(32, (int) config('media.video_crf', 27)));
+        $sourcePixels = $width * $height;
+
+        // Low-resolution sources get a lower CRF to avoid compounding softness.
+        // Very large sources can tolerate a slightly higher CRF after downscaling.
+        if ($sourcePixels <= (1280 * 720)) {
+            $videoCrf = max(22, $videoCrf - 1);
+        } elseif ($sourcePixels >= (3840 * 2160)) {
+            $videoCrf = min(30, $videoCrf + 1);
+        }
+
         $videoThreads = max(1, min(2, (int) config('media.video_threads', 1)));
         $videoDimension = max(480, min(4096, (int) config('media.video_max_dimension', 1920)));
         $videoAudioBitrate = (string) config('media.video_audio_bitrate', '96k');
