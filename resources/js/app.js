@@ -294,7 +294,7 @@ const initMediaUploadForm = () => {
     };
 
     const fingerprint = async (file) => {
-        const source = [
+        const metadata = [
             file.name,
             file.size,
             file.lastModified,
@@ -302,17 +302,42 @@ const initMediaUploadForm = () => {
         ].join('\u0000');
 
         if (window.crypto?.subtle && window.TextEncoder) {
-            const digest = await window.crypto.subtle.digest(
-                'SHA-256',
-                new TextEncoder().encode(source)
-            );
+            // Sample several positions so reselecting a different file with the
+            // same name and size does not accidentally resume another upload.
+            const sampleSize = 8192;
+            const offsets = [
+                0,
+                Math.floor(file.size * 0.25),
+                Math.floor(file.size * 0.5),
+                Math.floor(file.size * 0.75),
+                Math.max(0, file.size - sampleSize),
+            ];
+            const samples = await Promise.all(offsets.map((offset) => {
+                return file.slice(offset, Math.min(file.size, offset + sampleSize)).arrayBuffer();
+            }));
+            const metadataBytes = new TextEncoder().encode(metadata);
+            const totalBytes = metadataBytes.byteLength
+                + samples.reduce((total, sample) => total + sample.byteLength, 0);
+            const combined = new Uint8Array(totalBytes);
+            let cursor = 0;
+
+            combined.set(metadataBytes, cursor);
+            cursor += metadataBytes.byteLength;
+
+            samples.forEach((sample) => {
+                const bytes = new Uint8Array(sample);
+                combined.set(bytes, cursor);
+                cursor += bytes.byteLength;
+            });
+
+            const digest = await window.crypto.subtle.digest('SHA-256', combined);
 
             return Array.from(new Uint8Array(digest))
                 .map((value) => value.toString(16).padStart(2, '0'))
                 .join('');
         }
 
-        return encodeURIComponent(source);
+        return encodeURIComponent(metadata);
     };
 
     const readSavedState = (key) => {
