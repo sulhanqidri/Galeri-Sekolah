@@ -130,7 +130,7 @@ final class ChunkedMediaUploadService
         );
 
         try {
-            return MediaUploadSession::query()->create([
+            $session = MediaUploadSession::query()->create([
                 'uploaded_by_user_id' => $actor->getKey(),
                 'event_id' => $event->getKey(),
                 'album_id' => $album->getKey(),
@@ -145,6 +145,12 @@ final class ChunkedMediaUploadService
                 'status' => 'uploading',
                 'expires_at' => now()->addHours(self::SESSION_TTL_HOURS),
             ]);
+
+            // Keep the quota reservation alive for the full resumable-upload window.
+            $reservation->expires_at = $session->expires_at;
+            $reservation->save();
+
+            return $session;
         } catch (Throwable $exception) {
             $this->quotas->release($reservation, 'upload_session_create_failed');
             throw $exception;
@@ -207,10 +213,15 @@ final class ChunkedMediaUploadService
                 $received = array_map('intval', $locked->received_chunks ?? []);
                 if (! in_array($index, $received, true)) {
                     $received[] = $index;
-                    sort($received);
-                    $locked->received_chunks = $received;
-                    $locked->save();
                 }
+                sort($received);
+
+                $locked->fill([
+                    'received_chunks' => $received,
+                    'expires_at' => now()->addHours(self::SESSION_TTL_HOURS),
+                ])->save();
+
+                $this->extendReservation($locked);
 
                 return $this->progressPayload($locked->fresh());
             }
@@ -229,6 +240,8 @@ final class ChunkedMediaUploadService
                 'received_chunks' => $received,
                 'expires_at' => now()->addHours(self::SESSION_TTL_HOURS),
             ])->save();
+
+            $this->extendReservation($locked);
 
             return $this->progressPayload($locked->fresh());
         }, 3);
@@ -420,7 +433,7 @@ final class ChunkedMediaUploadService
             ->get();
 
         foreach ($expired as $session) {
-            DB::transaction(function () use ($session, $disk, &$count): void {
+            $reservationId = DB::transaction(function () use ($session, $disk): ?int {
                 $locked = MediaUploadSession::query()
                     ->whereKey($session->getKey())
                     ->lockForUpdate()
@@ -431,15 +444,21 @@ final class ChunkedMediaUploadService
                     || ! in_array($locked->status, ['uploading', 'failed'], true)
                     || $locked->expires_at?->isFuture()
                 ) {
-                    return;
+                    return null;
                 }
 
-                $reservation = MediaUploadReservation::query()
-                    ->whereKey($locked->reservation_id)
-                    ->lockForUpdate()
-                    ->first();
-
                 $disk->deleteDirectory($this->chunkDirectory($locked));
+
+                $locked->status = 'expired';
+                $locked->save();
+
+                return (int) $locked->reservation_id;
+            }, 3);
+
+            // Release outside the session-row transaction to preserve the quota
+            // service's lock order (quota row first, reservation row second).
+            if ($reservationId !== null) {
+                $reservation = MediaUploadReservation::query()->find($reservationId);
 
                 if (
                     $reservation !== null
@@ -449,10 +468,8 @@ final class ChunkedMediaUploadService
                     $this->quotas->release($reservation, 'chunked_upload_expired');
                 }
 
-                $locked->status = 'expired';
-                $locked->save();
                 $count++;
-            }, 3);
+            }
         }
 
         MediaUploadSession::query()
@@ -461,6 +478,21 @@ final class ChunkedMediaUploadService
             ->delete();
 
         return $count;
+    }
+
+    private function extendReservation(MediaUploadSession $session): void
+    {
+        $reservation = MediaUploadReservation::query()
+            ->whereKey($session->reservation_id)
+            ->lockForUpdate()
+            ->firstOrFail();
+
+        if ($reservation->status !== 'reserved') {
+            throw new RuntimeException('Upload quota reservation is no longer active.');
+        }
+
+        $reservation->expires_at = $session->expires_at;
+        $reservation->save();
     }
 
     private function assertOwnership(
