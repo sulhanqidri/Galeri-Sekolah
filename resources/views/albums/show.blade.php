@@ -153,12 +153,25 @@
                             <div>
                                 <span class="inline-flex rounded-full px-3 py-1 text-xs font-semibold
                                     {{ $item->processing_status === 'failed' ? 'bg-rose-100 text-rose-700' : 'bg-amber-100 text-amber-700' }}">
-                                    {{ $item->processing_status === 'failed' ? 'Pemrosesan gagal' : 'Menunggu pemrosesan' }}
+                                    {{ match ($item->processing_status) {
+                                        'pending' => 'Menunggu antrean',
+                                        'processing' => 'Sedang dioptimalkan',
+                                        'failed' => 'Pemrosesan gagal',
+                                        default => 'Menunggu pemrosesan',
+                                    } }}
                                 </span>
                                 <p class="mt-3 text-sm font-semibold text-slate-700">
                                     {{ $item->original_filename }}
                                 </p>
-                                @if ($item->processing_status === 'failed')
+                                @if ($item->processing_status === 'processing')
+                                    <p class="mt-1 text-xs text-slate-500">
+                                        Foto/video sedang dioptimalkan agar tetap tajam dengan ukuran file lebih efisien.
+                                    </p>
+                                @elseif ($item->processing_status === 'pending')
+                                    <p class="mt-1 text-xs text-slate-500">
+                                        File sudah diterima dan menunggu giliran pemrosesan.
+                                    </p>
+                                @elseif ($item->processing_status === 'failed')
                                     <p class="mt-1 text-xs text-slate-500">
                                         File belum dapat ditampilkan. Hubungi pengelola dokumentasi.
                                     </p>
