@@ -41,7 +41,8 @@ final class MediaUploadService
         Event $event,
         Album $album,
         UploadedFile $file,
-        string $idempotencyKey
+        string $idempotencyKey,
+        ?MediaUploadReservation $existingReservation = null
     ): Media {
         abort_unless($album->event_id === $event->getKey(), 404);
 
@@ -78,24 +79,46 @@ final class MediaUploadService
             ]);
         }
 
-        $originalPath = sprintf(
-            'media/originals/%s/%s.%s',
-            now()->format('Y/m'),
-            (string) Str::ulid(),
-            $definition['extension']
-        );
+        if ($existingReservation !== null) {
+            if (
+                $existingReservation->status !== 'reserved'
+                || (int) $existingReservation->uploaded_by_user_id !== (int) $actor->getKey()
+                || (int) $existingReservation->album_id !== (int) $album->getKey()
+                || (int) $existingReservation->original_size_bytes !== $originalBytes
+                || $existingReservation->idempotency_key !== $idempotencyKey
+                || ! is_string($existingReservation->original_path)
+                || ! str_ends_with(
+                    $existingReservation->original_path,
+                    '.'.$definition['extension']
+                )
+            ) {
+                throw ValidationException::withMessages([
+                    'file' => 'Reservasi upload tidak cocok dengan file yang diterima.',
+                ]);
+            }
+
+            $originalPath = $existingReservation->original_path;
+            $reservation = $existingReservation;
+        } else {
+            $originalPath = sprintf(
+                'media/originals/%s/%s.%s',
+                now()->format('Y/m'),
+                (string) Str::ulid(),
+                $definition['extension']
+            );
+
+            $reservation = $this->quotas->reserve(
+                actor: $actor,
+                album: $album,
+                mediaType: $mediaType,
+                originalBytes: $originalBytes,
+                idempotencyKey: $idempotencyKey,
+                originalPath: $originalPath
+            );
+        }
 
         // Use the generated private storage filename; never persist the client filename.
         $generatedFilename = basename($originalPath);
-
-        $reservation = $this->quotas->reserve(
-            actor: $actor,
-            album: $album,
-            mediaType: $mediaType,
-            originalBytes: $originalBytes,
-            idempotencyKey: $idempotencyKey,
-            originalPath: $originalPath
-        );
 
         $disk = Storage::disk('local');
 
