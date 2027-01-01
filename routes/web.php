@@ -7,6 +7,7 @@ use App\Http\Controllers\Admin\AccountAdminController;
 use App\Http\Controllers\AlbumController;
 use App\Http\Controllers\EventController;
 use App\Http\Controllers\MediaController;
+use App\Http\Controllers\MediaChunkUploadController;
 use App\Http\Controllers\Live\LiveController;
 use App\Http\Controllers\Live\LivePublishTokenController;
 use App\Http\Controllers\PublicGalleryController;
@@ -160,6 +161,41 @@ if (config('events.enabled')) {
                 ->where('event', '[0-9A-HJKMNP-TV-Z]{26}')
                 ->where('album', '[0-9A-HJKMNP-TV-Z]{26}')
                 ->name('albums.media.store');
+
+            // Resumable chunk uploads keep each request small and can resume
+            // from the last acknowledged chunk after a connection drop.
+            Route::post('/{event}/albums/{album}/media/uploads', [
+                MediaChunkUploadController::class,
+                'create',
+            ])->middleware('throttle:30,1')
+                ->where('event', '[0-9A-HJKMNP-TV-Z]{26}')
+                ->where('album', '[0-9A-HJKMNP-TV-Z]{26}')
+                ->name('albums.media.uploads.store');
+
+            Route::get('/{event}/albums/{album}/media/uploads/{uploadSession}', [
+                MediaChunkUploadController::class,
+                'show',
+            ])->middleware('throttle:120,1')
+                ->where('event', '[0-9A-HJKMNP-TV-Z]{26}')
+                ->where('album', '[0-9A-HJKMNP-TV-Z]{26}')
+                ->name('albums.media.uploads.show');
+
+            Route::put('/{event}/albums/{album}/media/uploads/{uploadSession}/chunks/{chunkIndex}', [
+                MediaChunkUploadController::class,
+                'storeChunk',
+            ])->middleware('throttle:120,1')
+                ->where('event', '[0-9A-HJKMNP-TV-Z]{26}')
+                ->where('album', '[0-9A-HJKMNP-TV-Z]{26}')
+                ->whereNumber('chunkIndex')
+                ->name('albums.media.uploads.chunks.store');
+
+            Route::post('/{event}/albums/{album}/media/uploads/{uploadSession}/complete', [
+                MediaChunkUploadController::class,
+                'complete',
+            ])->middleware('throttle:10,1')
+                ->where('event', '[0-9A-HJKMNP-TV-Z]{26}')
+                ->where('album', '[0-9A-HJKMNP-TV-Z]{26}')
+                ->name('albums.media.uploads.complete');
 
             Route::get('/{event}/albums/{album}/media/{media}/file/{variant}', [MediaController::class, 'file'])
                 ->where('event', '[0-9A-HJKMNP-TV-Z]{26}')
