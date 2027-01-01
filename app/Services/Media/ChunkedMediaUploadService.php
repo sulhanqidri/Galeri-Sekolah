@@ -204,7 +204,33 @@ final class ChunkedMediaUploadService
             ]);
         }
 
-        return DB::transaction(function () use ($session, $index, $contents): array {
+        $directory = $this->chunkDirectory($session);
+        $path = $directory.'/chunk-'.str_pad((string) $index, 6, '0', STR_PAD_LEFT).'.part';
+        $disk = Storage::disk('local');
+        $disk->makeDirectory($directory);
+
+        // Write to a unique temporary name before replacing the acknowledged chunk.
+        // This keeps disk I/O outside the session-row lock so two chunks can upload
+        // concurrently without serializing their full network transfer.
+        if (! ($disk->exists($path) && (int) $disk->size($path) === strlen($contents))) {
+            $temporaryPath = $directory.'/.chunk-'.$index.'-'.Str::random(16).'.tmp';
+
+            try {
+                if (! $disk->put($temporaryPath, $contents)) {
+                    throw new RuntimeException('Potongan file tidak dapat disimpan.');
+                }
+
+                if (! $disk->move($temporaryPath, $path)) {
+                    throw new RuntimeException('Potongan file tidak dapat dipasang pada sesi upload.');
+                }
+            } finally {
+                if ($disk->exists($temporaryPath)) {
+                    $disk->delete($temporaryPath);
+                }
+            }
+        }
+
+        return DB::transaction(function () use ($session, $index, $path, $disk): array {
             $locked = MediaUploadSession::query()
                 ->whereKey($session->getKey())
                 ->lockForUpdate()
@@ -216,29 +242,19 @@ final class ChunkedMediaUploadService
                 ]);
             }
 
-            $directory = $this->chunkDirectory($locked);
-            $path = $directory.'/chunk-'.str_pad((string) $index, 6, '0', STR_PAD_LEFT).'.part';
-            $disk = Storage::disk('local');
-
-            if ($disk->exists($path) && (int) $disk->size($path) === strlen($contents)) {
-                $received = array_map('intval', $locked->received_chunks ?? []);
-                if (! in_array($index, $received, true)) {
-                    $received[] = $index;
-                }
-                sort($received);
-
-                $locked->fill([
-                    'received_chunks' => $received,
-                    'expires_at' => now()->addHours(self::SESSION_TTL_HOURS),
-                ])->save();
-
-                $this->extendReservation($locked);
-
-                return $this->progressPayload($locked->fresh());
+            if (! $disk->exists($path)) {
+                throw new RuntimeException('Potongan upload belum tersimpan di server.');
             }
 
-            if (! $disk->put($path, $contents)) {
-                throw new RuntimeException('Potongan file tidak dapat disimpan.');
+            $expectedBytes = min(
+                (int) $locked->chunk_size_bytes,
+                (int) $locked->expected_size_bytes - ($index * (int) $locked->chunk_size_bytes)
+            );
+
+            if ((int) $disk->size($path) !== $expectedBytes) {
+                throw ValidationException::withMessages([
+                    'chunk' => 'Ukuran potongan yang tersimpan tidak sesuai. Kirim ulang potongan ini.',
+                ]);
             }
 
             $received = array_map('intval', $locked->received_chunks ?? []);
