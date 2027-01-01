@@ -520,7 +520,18 @@ const initMediaUploadForm = () => {
         }
 
         if (session.status === 'finalizing') {
-            row.set(100, 'File sudah terkirim dan sedang disiapkan di server. Muat ulang halaman untuk memeriksa status.', 'done');
+            try {
+                await postJson(
+                    uploadBaseUrl + '/' + encodeURIComponent(session.upload_id) + '/complete',
+                    {}
+                );
+                clearSavedState(key);
+                row.set(100, 'Upload selesai. Optimasi media berjalan di background.', 'done');
+            } catch (error) {
+                row.set(100, error.message + ' Sesi sedang diselesaikan server; coba lagi setelah beberapa menit.', 'error');
+                throw error;
+            }
+
             return;
         }
 
@@ -536,48 +547,68 @@ const initMediaUploadForm = () => {
         const receivedBytes = () => Array.from(received).reduce((total, index) => {
             return total + Math.min(chunkSize, file.size - (index * chunkSize));
         }, 0);
+        const activeProgress = new Map();
 
-        for (let index = 0; index < totalChunks; index++) {
-            if (received.has(index)) {
-                row.set((receivedBytes() / file.size) * 100,
-                    'Melanjutkan upload · ' + formatBytes(receivedBytes()) + ' dari ' + formatBytes(file.size));
-                continue;
-            }
+        const showUploadProgress = (message) => {
+            const activeBytes = Array.from(activeProgress.values())
+                .reduce((total, value) => total + value, 0);
+            const transferred = Math.min(file.size, receivedBytes() + activeBytes);
 
-            const start = index * chunkSize;
-            const end = Math.min(file.size, start + chunkSize);
-            const blob = file.slice(start, end);
-            let completed = false;
-            let lastError = null;
+            row.set((transferred / file.size) * 100,
+                message + ' · ' + formatBytes(transferred) + ' dari ' + formatBytes(file.size));
+        };
 
-            for (let attempt = 0; attempt < 3 && !completed; attempt++) {
-                try {
-                    await uploadChunk(chunkUrl(index), blob, (loaded) => {
-                        const currentBytes = receivedBytes() + Math.min(loaded, blob.size);
-                        row.set((currentBytes / file.size) * 100,
-                            'Mengunggah potongan ' + (index + 1) + '/' + totalChunks
-                            + ' · ' + formatBytes(currentBytes) + ' dari ' + formatBytes(file.size));
-                    });
+        for (const index of received) {
+            showUploadProgress('Melanjutkan upload');
+        }
 
-                    received.add(index);
-                    completed = true;
-                } catch (error) {
-                    lastError = error;
+        const missingIndexes = Array.from(
+            { length: totalChunks },
+            (_value, index) => index
+        ).filter((index) => !received.has(index));
 
-                    if (!error.retryable || attempt === 2) break;
+        // Two in-flight chunks provide modest parallelism without opening a
+        // large number of PHP requests or buffering the whole file in memory.
+        for (let offset = 0; offset < missingIndexes.length; offset += 2) {
+            const batch = missingIndexes.slice(offset, offset + 2);
 
-                    row.set((receivedBytes() / file.size) * 100,
-                        'Koneksi terganggu. Mencoba ulang potongan ' + (index + 1) + '...');
-                    await delay(600 * (attempt + 1));
+            const results = await Promise.allSettled(batch.map(async (index) => {
+                const start = index * chunkSize;
+                const end = Math.min(file.size, start + chunkSize);
+                const blob = file.slice(start, end);
+                let completed = false;
+                let lastError = null;
+
+                for (let attempt = 0; attempt < 3 && !completed; attempt++) {
+                    try {
+                        await uploadChunk(chunkUrl(index), blob, (loaded) => {
+                            activeProgress.set(index, Math.min(loaded, blob.size));
+                            showUploadProgress('Mengunggah potongan ' + (index + 1) + '/' + totalChunks);
+                        });
+
+                        received.add(index);
+                        activeProgress.delete(index);
+                        completed = true;
+                        showUploadProgress('Potongan ' + (index + 1) + '/' + totalChunks + ' tersimpan');
+                    } catch (error) {
+                        lastError = error;
+
+                        if (!error.retryable || attempt === 2) break;
+
+                        activeProgress.delete(index);
+                        showUploadProgress('Koneksi terganggu. Mencoba ulang potongan ' + (index + 1));
+                        await delay(600 * (attempt + 1));
+                    }
                 }
-            }
 
-            if (!completed) {
-                throw lastError || new Error('Potongan upload gagal dikirim.');
-            }
+                if (!completed) {
+                    activeProgress.delete(index);
+                    throw lastError || new Error('Potongan upload gagal dikirim.');
+                }
+            }));
 
-            row.set((receivedBytes() / file.size) * 100,
-                'Mengunggah · ' + formatBytes(receivedBytes()) + ' dari ' + formatBytes(file.size));
+            const failed = results.find((result) => result.status === 'rejected');
+            if (failed) throw failed.reason;
         }
 
         row.set(100, 'Menggabungkan file dan memulai pemrosesan...', 'uploading');
