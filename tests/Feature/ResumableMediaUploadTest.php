@@ -127,6 +127,8 @@ final class ResumableMediaUploadTest extends TestCase
             'manager_public_id' => $manager->public_id,
         ]);
 
+        $event->forceFill(['status' => 'open'])->save();
+
         $album = new Album();
         $album->forceFill([
             'event_id' => $event->getKey(),
