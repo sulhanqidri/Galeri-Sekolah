@@ -11,6 +11,7 @@ use App\Support\Access\RoleNames;
 use Database\Seeders\RolePermissionSeeder;
 use Illuminate\Foundation\Testing\RefreshDatabase;
 use Illuminate\Support\Str;
+use Illuminate\Support\Facades\Storage;
 use Tests\TestCase;
 
 final class ResumableMediaUploadTest extends TestCase
@@ -89,6 +90,62 @@ final class ResumableMediaUploadTest extends TestCase
 
         $this->assertDatabaseCount('media_upload_sessions', 1);
         $this->assertDatabaseCount('media_upload_reservations', 1);
+    }
+
+    public function test_repeating_a_chunk_is_idempotent_and_acknowledged(): void
+    {
+        Storage::fake('local');
+
+        $admin = $this->accountWithRole(RoleNames::SUPER_ADMIN);
+        [$event, $album] = $this->eventAndAlbum($admin);
+        $sessionResponse = $this->actingAs($admin)->postJson(
+            route('events.albums.media.uploads.store', [$event, $album]),
+            [
+                'filename' => 'small.jpg',
+                'mime_type' => 'image/jpeg',
+                'size_bytes' => 5,
+                'idempotency_key' => (string) Str::uuid(),
+            ]
+        );
+
+        $sessionResponse->assertCreated();
+        $uploadId = $sessionResponse->json('upload_id');
+
+        $chunkUrl = route('events.albums.media.uploads.chunks.store', [
+            $event,
+            $album,
+            $uploadId,
+            0,
+        ]);
+
+        $first = $this->call(
+            'PUT',
+            $chunkUrl,
+            [],
+            [],
+            [],
+            ['CONTENT_TYPE' => 'application/octet-stream', 'HTTP_ACCEPT' => 'application/json'],
+            'hello'
+        );
+        $first->assertOk();
+        $this->assertSame([0], $first->json('received_chunks'));
+
+        $second = $this->call(
+            'PUT',
+            $chunkUrl,
+            [],
+            [],
+            [],
+            ['CONTENT_TYPE' => 'application/octet-stream', 'HTTP_ACCEPT' => 'application/json'],
+            'hello'
+        );
+        $second->assertOk();
+        $this->assertSame([0], $second->json('received_chunks'));
+
+        $this->assertCount(
+            1,
+            Storage::disk('local')->allFiles('media/upload-chunks/'.$uploadId)
+        );
     }
 
     public function test_student_without_event_upload_membership_cannot_create_a_session(): void
