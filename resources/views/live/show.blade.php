@@ -60,7 +60,7 @@
         </div>
 
         <div class="flex flex-col gap-2 px-3 py-3 sm:flex-row sm:items-center sm:justify-between sm:px-6 sm:py-4">
-            <div>
+            <div class="min-w-0 flex-1">
                 <p id="live-status" role="status" aria-live="polite" class="text-sm font-semibold leading-5 text-[#343B35]">
                     Memeriksa ketersediaan siaran...
                 </p>
@@ -68,10 +68,19 @@
                     Video akan tersedia ketika operator sekolah memulai siaran.
                 </p>
             </div>
-            <button id="live-retry" type="button"
-                    class="inline-flex min-h-11 w-full items-center justify-center rounded-xl border border-[#D5DBD6] bg-white px-4 py-2 text-xs font-bold text-[#3F4A41] transition hover:border-[#B9CEBF] hover:bg-[#F5F8F5] sm:w-auto">
-                Muat ulang pemutar
-            </button>
+            <div class="flex w-full flex-col gap-2 sm:w-auto sm:flex-row sm:items-center">
+                <label id="live-quality-control" class="hidden min-h-11 items-center gap-2 rounded-xl border border-[#D5DBD6] bg-white px-3 text-xs font-bold text-[#3F4A41]">
+                    <span>Kualitas</span>
+                    <select id="live-quality"
+                            class="max-w-[150px] border-0 bg-transparent py-2 pl-1 pr-6 text-xs font-bold text-[#24372B] focus:ring-0">
+                        <option value="-1">Otomatis</option>
+                    </select>
+                </label>
+                <button id="live-retry" type="button"
+                        class="inline-flex min-h-11 w-full items-center justify-center rounded-xl border border-[#D5DBD6] bg-white px-4 py-2 text-xs font-bold text-[#3F4A41] transition hover:border-[#B9CEBF] hover:bg-[#F5F8F5] sm:w-auto">
+                    Muat ulang pemutar
+                </button>
+            </div>
         </div>
     </section>
 
@@ -101,9 +110,12 @@
     const emptyTitle = document.getElementById('live-empty-title');
     const emptyDescription = document.getElementById('live-empty-description');
     const retryButton = document.getElementById('live-retry');
+    const qualityControl = document.getElementById('live-quality-control');
+    const qualitySelect = document.getElementById('live-quality');
     const source = video.dataset.hlsPath;
     let hls = null;
     let retryTimer = null;
+    let nativeQualityOptions = [];
 
     function setStatus(message, available = false) {
         status.textContent = message;
@@ -114,6 +126,92 @@
         emptyTitle.textContent = 'Siaran belum tersedia';
         emptyDescription.textContent = 'Halaman ini akan mencoba kembali secara otomatis ketika siaran dimulai.';
     }
+
+    function populateQualityOptions(options) {
+        qualitySelect.replaceChildren();
+
+        const automatic = document.createElement('option');
+        automatic.value = '-1';
+        automatic.textContent = 'Otomatis';
+        qualitySelect.appendChild(automatic);
+
+        options.forEach((item) => {
+            const option = document.createElement('option');
+            option.value = String(item.value);
+            option.textContent = item.label;
+            qualitySelect.appendChild(option);
+        });
+
+        qualitySelect.value = '-1';
+        qualityControl.classList.toggle('hidden', options.length <= 1);
+        qualityControl.classList.toggle('flex', options.length > 1);
+    }
+
+    async function loadNativeQualityOptions() {
+        try {
+            const response = await fetch(source, { cache: 'no-store' });
+            if (!response.ok) return;
+
+            const manifest = await response.text();
+            const lines = manifest.split(/\\r?\\n/);
+            const options = [];
+
+            for (let index = 0; index < lines.length; index++) {
+                const line = lines[index].trim();
+
+                if (!line.startsWith('#EXT-X-STREAM-INF:')) continue;
+
+                const resolution = line.match(/RESOLUTION=(\\d+)x(\\d+)/);
+                const uri = lines.slice(index + 1).find((item) => item.trim() && !item.trim().startsWith('#'));
+
+                if (!uri) continue;
+
+                const height = resolution ? Number(resolution[2]) : 0;
+                const width = resolution ? Number(resolution[1]) : 0;
+                const label = height > 0
+                    ? height + 'p'
+                    : (width > 0 ? width + ' px' : 'Kualitas ' + (options.length + 1));
+
+                options.push({
+                    value: new URL(uri.trim(), source).toString(),
+                    label,
+                });
+            }
+
+            nativeQualityOptions = options;
+            populateQualityOptions(options);
+        } catch {
+            // A single-variant HLS playlist does not expose manual quality levels.
+            populateQualityOptions([]);
+        }
+    }
+
+    qualitySelect.addEventListener('change', () => {
+        if (hls) {
+            hls.currentLevel = Number(qualitySelect.value);
+            return;
+        }
+
+        const selected = qualitySelect.value === '-1'
+            ? source
+            : qualitySelect.value;
+
+        if (selected === video.src || (!video.src && selected === source)) return;
+
+        const wasPlaying = !video.paused;
+        const currentTime = Number.isFinite(video.currentTime) ? video.currentTime : 0;
+
+        video.src = selected;
+        video.load();
+
+        video.addEventListener('loadedmetadata', () => {
+            if (currentTime > 0 && Number.isFinite(video.duration)) {
+                video.currentTime = Math.min(currentTime, Math.max(0, video.duration - 1));
+            }
+
+            if (wasPlaying) video.play().catch(() => {});
+        }, { once: true });
+    });
 
     function attachPlayer() {
         window.clearTimeout(retryTimer);
@@ -130,6 +228,7 @@
 
         if (video.canPlayType('application/vnd.apple.mpegurl')) {
             video.src = source;
+            loadNativeQualityOptions();
             video.addEventListener('loadedmetadata', () => {
                 setStatus('Siaran tersedia. Tekan putar untuk menonton.', true);
             }, { once: true });
@@ -154,6 +253,15 @@
             hls.attachMedia(video);
 
             hls.on(window.Hls.Events.MANIFEST_PARSED, () => {
+                const levels = hls.levels.map((level, index) => {
+                    const label = level.height
+                        ? level.height + 'p'
+                        : (level.width ? level.width + ' px' : 'Kualitas ' + (index + 1));
+
+                    return { value: index, label };
+                });
+
+                populateQualityOptions(levels);
                 setStatus('Siaran tersedia. Tekan putar untuk menonton.', true);
                 video.play().catch(() => {
                     setStatus('Siaran tersedia. Tekan tombol putar untuk menonton.', true);
