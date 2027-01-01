@@ -538,7 +538,7 @@ final class ProcessMedia implements ShouldQueue
                 '-i', $source,
                 '-map', '0:v:0',
                 '-frames:v', '1',
-                '-vf', 'scale=640:640:force_original_aspect_ratio=decrease:force_divisible_by=2',
+                '-vf', "scale=w='min(640,iw)':h='min(640,ih)':force_original_aspect_ratio=decrease:force_divisible_by=2",
                 '-q:v', '3',
                 $poster,
             ],
