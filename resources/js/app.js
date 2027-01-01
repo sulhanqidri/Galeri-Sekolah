@@ -489,6 +489,7 @@ const initMediaUploadForm = () => {
     const uploadFile = async (file, row) => {
         const key = await fingerprint(file);
         let saved = readSavedState(key) || { idempotencyKey: createUuid() };
+        saveState(key, saved);
 
         const createSession = () => postJson(uploadBaseUrl, {
             filename: file.name,
