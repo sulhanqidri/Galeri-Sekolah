@@ -382,6 +382,20 @@ const initMediaUploadForm = () => {
         return parseResponse(response);
     };
 
+    const getJson = async (url) => {
+        const response = await fetch(url, {
+            method: 'GET',
+            credentials: 'same-origin',
+            headers: {
+                'Accept': 'application/json',
+                'X-Requested-With': 'XMLHttpRequest',
+            },
+            cache: 'no-store',
+        });
+
+        return parseResponse(response);
+    };
+
     const createProgressRow = (filename) => {
         const card = document.createElement('div');
         card.className = 'rounded-xl border border-slate-200 bg-white p-3';
@@ -513,26 +527,35 @@ const initMediaUploadForm = () => {
             session = await createSession();
         }
 
+        if (session.status === 'finalizing') {
+            const statusUrl = uploadBaseUrl + '/' + encodeURIComponent(session.upload_id);
+            let latest = session;
+
+            for (let attempt = 0; attempt < 30; attempt++) {
+                row.set(100, 'Server sedang menyelesaikan file. Memeriksa status...');
+                await delay(2000);
+                latest = await getJson(statusUrl);
+
+                if (latest.status !== 'finalizing') break;
+            }
+
+            session = latest;
+        }
+
         if (session.status === 'completed') {
             row.set(100, 'Upload sebelumnya sudah selesai. Media sedang diproses di background.', 'done');
             clearSavedState(key);
             return;
         }
 
-        if (session.status === 'finalizing') {
-            try {
-                await postJson(
-                    uploadBaseUrl + '/' + encodeURIComponent(session.upload_id) + '/complete',
-                    {}
-                );
-                clearSavedState(key);
-                row.set(100, 'Upload selesai. Optimasi media berjalan di background.', 'done');
-            } catch (error) {
-                row.set(100, error.message + ' Sesi sedang diselesaikan server; coba lagi setelah beberapa menit.', 'error');
-                throw error;
-            }
+        if (session.status === 'failed' || session.status === 'expired') {
+            saved = { idempotencyKey: createUuid() };
+            saveState(key, saved);
+            session = await createSession();
+        }
 
-            return;
+        if (session.status !== 'uploading') {
+            throw new Error('Status upload belum dapat dilanjutkan. Pilih kembali file yang sama beberapa saat lagi.');
         }
 
         saved.uploadId = session.upload_id;
