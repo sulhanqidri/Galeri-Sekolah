@@ -536,14 +536,22 @@ final class ChunkedMediaUploadService
             ->where('updated_at', '<=', now()->subDays(7))
             ->get();
 
+        $removableIds = [];
+
         foreach ($oldSessions as $oldSession) {
-            $disk->deleteDirectory($this->chunkDirectory($oldSession));
+            $directory = $this->chunkDirectory($oldSession);
+            $disk->deleteDirectory($directory);
+
+            if ($disk->allFiles($directory) === []) {
+                $removableIds[] = $oldSession->getKey();
+            }
         }
 
-        MediaUploadSession::query()
-            ->whereIn('status', ['completed', 'failed', 'expired'])
-            ->where('updated_at', '<=', now()->subDays(7))
-            ->delete();
+        if ($removableIds !== []) {
+            MediaUploadSession::query()
+                ->whereIn('id', $removableIds)
+                ->delete();
+        }
 
         return $count;
     }
