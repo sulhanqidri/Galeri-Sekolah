@@ -38,7 +38,8 @@
                 muted
                 preload="none"
                 aria-label="Video siaran langsung sekolah"
-                data-hls-path="{{ $hlsPath }}"\n                data-hls-fallback="{{ $hlsFallbackPath }}"
+                data-hls-path="{{ $hlsPath }}"
+                data-hls-fallback="{{ $hlsFallbackPath }}"
             ></video>
 
             <div id="live-empty-state" class="pointer-events-none absolute inset-0 flex flex-col items-center justify-center px-6 text-center text-white">
