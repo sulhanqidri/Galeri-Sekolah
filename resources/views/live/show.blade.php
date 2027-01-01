@@ -173,7 +173,7 @@
                     : (width > 0 ? width + ' px' : 'Kualitas ' + (options.length + 1));
 
                 options.push({
-                    value: new URL(uri.trim(), source).toString(),
+                    value: new URL(uri.trim(), new URL(source, window.location.href)).toString(),
                     label,
                 });
             }
